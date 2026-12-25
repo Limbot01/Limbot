@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Limbo chat</title>
+<meta name="description" content="Limbo is a small chatbot with a sassy personality. Type a message to chat, or teach it new replies for everyone.">
+<style>
+:root{color-scheme:dark;--bg:#000;--fg:#e8e6ee;--soft:#16151c;--line:#2b2935;--p:#7b45c4;--pl:#b794f0;--mut:#9a96a8}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;max-width:760px;margin:auto}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+header img{width:76px;height:38px}h1{font-size:15px;letter-spacing:.25em;margin:0;flex:1;font-style:italic}
+button{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:var(--soft);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--p)}button:focus-visible,input:focus-visible{outline:2px solid var(--pl);outline-offset:1px}
+button.go{background:var(--p);border-color:var(--p);color:#fff}button.on{background:var(--p);color:#fff}
+#log{flex:1;min-height:0;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+#hero{margin:auto;text-align:center}#hero img{width:min(300px,80%);height:auto}
+#chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.m{max-width:85%;padding:10px 14px;border-radius:18px 18px 18px 5px;background:var(--soft);border:1px solid var(--line);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;animation:up .18s ease-out}
+.me{background:var(--p);border-color:var(--p);color:#fff;align-self:flex-end;border-radius:18px 18px 5px 18px}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+form{display:flex;gap:8px;padding:10px 12px}
+input{flex:1;min-width:0;font:inherit;padding:11px 15px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--fg)}
+.panel{display:none;margin:8px 12px 0;padding:12px;border:1px solid var(--line);border-radius:18px;max-height:50%;overflow-y:auto;flex-shrink:0}
+.panel.on{display:block}.panel form{flex-direction:column;padding:0 0 8px}
+small{color:var(--mut)}#status{padding:0 16px;min-height:1.4em}
+header button{white-space:nowrap;padding:8px 11px}header h1{overflow:hidden;white-space:nowrap}
+@media(max-width:520px){header h1{font-size:0}}
+.rate{align-self:flex-start;display:flex;gap:6px;margin-top:-6px}.rate button{padding:2px 10px}
+.row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.row span{flex:1;overflow-wrap:anywhere}
+</style></head><body>
+<header><a href="index.html"><img src="mark.png" alt="Limbot home"></a><h1>LIMBOT</h1><button id="voiceBtn" aria-pressed="false">Sound off</button><button id="teachBtn">Teach</button><button id="listBtn">Lessons</button></header>
+<div class="panel" id="teach">
+<form id="tf"><input id="q" placeholder="When someone says..." maxlength="120" required><input id="a" placeholder="Limbo answers..." maxlength="300" required><button class="go">Teach him</button></form>
+<small id="note">Connecting to shared lessons...</small></div>
+<div class="panel" id="list"><div id="rows"></div></div>
+<div id="log" aria-live="polite"><div id="hero"><img src="logo.png" alt="Limbot"><div id="chips"><button>Tell me a joke</button><button>Roast me</button><button>Define computer</button><button>What can you do</button></div></div></div>
+<small id="status" role="status"></small>
+<form id="cf"><button type="button" id="mic" hidden>🎤</button><input id="msg" placeholder="Message Limbo" autocomplete="off" maxlength="300"><button class="go">Send</button></form>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let base={},docs=[],db=null;
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const CON={"what's":"what is",whats:"what is","how's":"how is",hows:"how is","who's":"who is","i'm":"i am",im:"i am","you're":"you are",youre:"you are","it's":"it is",dont:"do not","don't":"do not","can't":"cannot",cant:"cannot","didn't":"did not","doesn't":"does not"};
+function norm(t){t=t.toLowerCase().trim().replace(/’/g,"'");for(const [o,n] of Object.entries(CON))t=t.replace(new RegExp("\\b"+o+"\\b","g"),n);return (t.match(/[a-z0-9']+/g)||[]).join(" ")}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function add(text,me){const d=document.createElement("div");d.className="m"+(me?" me":"");d.textContent=text;$("log").append(d);if(me&&$("hero"))$("hero").remove();$("log").scrollTop=$("log").scrollHeight}
+function taught(){const o=Object.create(null);for(const d of docs){const k=norm(d.q);if(k&&d.a)(o[k]=o[k]||[]).push(d.a)}return o}
+function match(msg,o){if(own(o,msg))return msg;const p=` ${msg} `,keys=Object.keys(o),words=msg.split(" ");
+ const ph=keys.filter(k=>k.includes(" ")&&p.includes(` ${k} `));if(ph.length)return ph.sort((a,b)=>b.length-a.length)[0];
+ const rest=words.filter(w=>!["limbo","limbot","bro","there","pls","please"].includes(w));
+ if(rest.length===1&&own(o,rest[0]))return rest[0];return null}
+const CRISIS=/\b((want|wanna|going|gonna) (to )?(die|end it all)|(kill|killing|hurt|hurting|harm|harming|cut|cutting) myself|(end|ending|take|taking) my (own )?life|(i am|i feel|feeling) suicidal|(thinking (about|of)|commit|committing) suicide|(do not|dont) (want|wanna) (to )?(live|be alive)|better off without me|no reason to live|gusto ko (na|nang) mamatay|magpapakamatay)\b/;
+const crisis=m=>CRISIS.test(m);
+function sum(raw){const num="-?\\d+(?:\\.\\d+)?",op="(\\+|-|\\*|x|times|\\/|divided by)";
+ const m=raw.replace(/,/g,"").match(new RegExp(num+"(?:\\s*"+op+"\\s*"+num+")+","i"));if(!m)return null;
+ const first=m[0].match(new RegExp("^"+num))[0],terms=[+first],signs=[];
+ for(const [,o,n] of m[0].slice(first.length).matchAll(new RegExp("\\s*"+op+"\\s*("+num+")","gi"))){const v=+n,s=o.toLowerCase();
+  if(s==="+"||s==="-"){signs.push(s);terms.push(v)}else terms.push(s==="/"||s==="divided by"?terms.pop()/v:terms.pop()*v)}
+ const r=signs.reduce((t,s,i)=>s==="+"?t+terms[i+1]:t-terms[i+1],terms[0]);
+ return isFinite(r)?"The answer is "+(+r.toFixed(8)):"I can't calculate that."}
+function reply(raw){const msg=norm(raw);if(!msg)return"I didn't catch that.";
+ if(crisis(msg))
+  return"I'm really sorry you're dealing with this. Please tell someone you trust or someone nearby right now, and stay with them. If you may be in immediate danger, contact local emergency services or go to the nearest emergency department. In the Philippines you can call the NCMH Crisis Hotline on 1553 or 0917 899 8727. You don't have to handle this alone.";
+ const s=sum(raw);if(s!==null)return s;
+ const t=taught();let k=match(msg,t);if(k)return pick(t[k]);
+ const d=msg.match(/^(?:what does (\w+) mean|meaning of (\w+))$/);const q=d?"define "+(d[1]||d[2]):msg;
+ k=d?(own(base,q)?q:null):match(q,base);if(k)return pick(base[k]);
+ return"I don't know that yet. Tap Teach and suggest an answer."}
+let sound=false;
+function say(t){if(!sound||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";speechSynthesis.speak(u)}
+function show(p,on){document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));if(p&&on)$(p).classList.add("on")}
+function command(v){const c=norm(v).replace(/^(limbo|limbot) /,"");
+ if(c==="open teach"||c==="teach mode"){show("teach",true);return"Teach panel open."}
+ if(c==="show lessons"||c==="open lessons"){show("list",true);return"Here are the lessons."}
+ if(c==="close panel"){show();return"Closed."}
+ if(c==="clear chat"){$("log").replaceChildren();return"Chat cleared."}
+ return null}
+function suggest(v){$("q").value=v.slice(0,120);show("teach",true);$("a").focus()}
+function rating(v,r){const d=document.createElement("div");d.className="rate";
+ for(const [icon,good,label] of [["👍",true,"Good reply"],["👎",false,"Bad reply"]]){const x=document.createElement("button");x.type="button";x.textContent=icon;x.setAttribute("aria-label",label);
+  x.onclick=async()=>{let ok=false;try{ok=!!db&&!(await db.from("ratings").insert({q:v.slice(0,300),reply:r.slice(0,1000),good})).error}catch(e){}
+   d.textContent=ok?"Thanks!":"Couldn't send your rating.";if(!good)suggest(v)};d.append(x)}
+ $("log").append(d);$("log").scrollTop=$("log").scrollHeight}
+function send(v){v=v.trim();if(!v)return;add(v,true);const c=command(v),r=c||reply(v);add(r);say(r);
+ if(r.startsWith("I don't know that"))$("q").value=v.slice(0,120);
+ if(!c&&!r.startsWith("I'm really sorry you're"))rating(v,r)}
+$("cf").onsubmit=e=>{e.preventDefault();const v=$("msg").value;$("msg").value="";send(v)};
+$("chips").onclick=e=>{if(e.target.tagName==="BUTTON")send(e.target.textContent)};
+$("voiceBtn").onclick=()=>{if(!window.speechSynthesis){$("status").textContent="This browser can't speak replies.";return}sound=!sound;speechSynthesis.cancel();$("voiceBtn").textContent=sound?"Sound on":"Sound off";$("voiceBtn").classList.toggle("on",sound);$("voiceBtn").setAttribute("aria-pressed",sound);say("Sound on.")};
+function voice(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){$("status").textContent="Voice input isn't available in this browser. Use your keyboard's mic.";return}
+ const d=new R();d.lang="en-US";d.interimResults=true;let on=false,heard="";$("mic").hidden=false;$("mic").setAttribute("aria-label","Speak");
+ d.onstart=()=>{on=true;heard="";$("mic").classList.add("on");$("status").textContent="Listening..."};
+ d.onresult=e=>{heard=Array.from(e.results,x=>x[0].transcript).join("");$("status").textContent="Hearing: "+heard};
+ d.onerror=()=>{heard=""};
+ d.onend=()=>{on=false;$("mic").classList.remove("on");$("status").textContent="";if(heard)send(heard.replace(/[.?!]+$/,""))};
+ $("mic").onclick=()=>{if(on)d.stop();else{window.speechSynthesis&&speechSynthesis.cancel();d.start()}}}
+voice();
+for(const [b,p] of [["teachBtn","teach"],["listBtn","list"]])$(b).onclick=()=>{const on=!$(p).classList.contains("on");document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));$(p).classList.toggle("on",on)};
+function draw(){$("rows").replaceChildren(...docs.map(d=>{const r=document.createElement("div");r.className="row";const s=document.createElement("span");s.textContent=d.q+" → "+d.a+(d.pending?" (waiting for approval)":"");r.append(s);return r}));if(!docs.length)$("rows").textContent="No approved lessons yet."}
+$("tf").onsubmit=async e=>{e.preventDefault();const q=$("q").value.trim(),a=$("a").value.trim();if(!norm(q)||!a)return;
+ let ok=false;try{ok=!!db&&!(await db.from("lessons").insert({q,a})).error}catch(err){}
+ docs.push({q,a,pending:true});draw();
+ $("note").textContent=ok?"Sent! Everyone gets it once it's approved.":"Couldn't send it. Kept for this visit only.";
+ $("q").value=$("a").value=""};
+draw();
+async function greet(){let name="",admin=false;try{name=sessionStorage.getItem("limbotName")||""}catch(e){}
+ try{const c=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);admin=!!(await c.rpc("is_admin")).data}catch(e){}
+ add(admin?"Hello Admin! Good to see you, boss.":name?`Hello, ${name}! I'm Limbo. What's up?`:"Hello! I'm Limbo. What's up?")}
+fetch("knowledge.json").then(r=>r.json()).then(j=>{base=j;greet()}).catch(()=>add("My lessons didn't load. Refresh the page."));
+(async()=>{try{if(!SUPABASE_URL.startsWith("http"))throw 0;db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ for(let from=0;;from+=1000){const {data,error}=await db.from("lessons").select("q,a").eq("approved",true).order("id").range(from,from+999);if(error)throw error;docs.push(...data);if(data.length<1000)break}
+ draw();$("note").textContent="Suggestions are reviewed before everyone gets them. No personal info, please. 👍/👎 sends your message and his reply to the owner."}
+ catch(e){$("note").textContent="Shared lessons aren't connected right now."}})();
+</script></body></html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Limbot reset password</title><link rel="stylesheet" href="style.css"></head><body>
+<main class="center">
+<img class="logo" src="logo.png" alt="Limbot">
+<form class="card" id="f">
+<input id="a" type="password" placeholder="New password" minlength="12" autocomplete="new-password" required>
+<input id="b" type="password" placeholder="Type it again" minlength="12" autocomplete="new-password" required>
+<button class="go">Save password</button>
+<p id="msg" role="status">Open this page from the link in your email.</p>
+<a class="btn" href="login.html">Back to log in</a>
+</form></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);let db=null;
+try{db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
+$("f").onsubmit=async e=>{e.preventDefault();
+ if($("a").value!==$("b").value){$("msg").textContent="Those don't match.";return}
+ if(!db||!(await db.auth.getSession()).data.session){$("msg").textContent="This link is missing or expired. Request a new one.";return}
+ const {error}=await db.auth.updateUser({password:$("a").value});
+ if(error){$("msg").textContent=error.message;return}
+ await db.auth.signOut();$("a").value=$("b").value="";$("msg").textContent="Saved! Log in with your new password."};
+</script></body></html>

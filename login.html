@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Limbot log in</title><link rel="stylesheet" href="style.css"></head><body>
+<main class="center">
+<a href="index.html"><img class="logo" src="logo.png" alt="Limbot home"></a>
+<form class="card" id="f">
+<input id="name" placeholder="Name" maxlength="30" autocomplete="username" required>
+<input id="pw" type="password" placeholder="Password (admin only)" autocomplete="current-password">
+<button class="go">Log in</button>
+<p id="msg" role="status">Not the admin? Just type your name.</p>
+<button type="button" id="forgot">Forgot password?</button>
+</form>
+<form class="card" id="rf" hidden>
+<input id="email" type="email" placeholder="Your Gmail" autocomplete="email" required>
+<button class="go">Send reset link</button>
+<p id="rmsg" role="status">Admin only.</p>
+</form></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// The name LIMBOT (any capitals) signs in to this Supabase account. The password lives only in Supabase.
+const ADMIN_NAME="limbot";
+$("f").onsubmit=async e=>{e.preventDefault();const name=$("name").value.trim();if(!name)return;
+ let db=null;try{db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(err){}
+ if(name.toLowerCase()===ADMIN_NAME){
+  if(!db){$("msg").textContent="The database isn't connected yet.";return}
+  const {error}=await db.auth.signInWithPassword({email:ADMIN_EMAIL,password:$("pw").value});
+  if(error){$("msg").textContent="Wrong name or password.";return}
+  location.href="admin.html";return}
+ if(db)await db.auth.signOut();
+ try{sessionStorage.setItem("limbotName",name)}catch(err){}
+ location.href="chat.html"};
+$("forgot").onclick=()=>{$("rf").hidden=false;$("email").focus()};
+$("rf").onsubmit=async e=>{e.preventDefault();
+ if($("email").value.trim().toLowerCase()!==ADMIN_EMAIL.toLowerCase()){$("rmsg").textContent="That isn't the admin email. Users don't need a password.";return}
+ let error=true;try{({error}=await supabase.createClient(SUPABASE_URL,SUPABASE_KEY).auth.resetPasswordForEmail(ADMIN_EMAIL,{redirectTo:new URL("reset.html",location.href).href}))}catch(err){}
+ $("rmsg").textContent=error?"Couldn't send the link. Try again later.":"Hello Admin! Check your Gmail and open the link to reset your password."};
+</script></body></html>

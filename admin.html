@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Limbot admin</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<main class="admin">
+<div class="top"><img src="mark.png" alt="Limbot logo"><h1>Hello Admin 👋</h1><a class="btn" href="chat.html">Chat</a><button id="out">Log out</button></div>
+<p id="msg" role="status">Checking your login...</p>
+<div id="panel" hidden>
+<button class="go" id="dl">Download approved lessons</button>
+<section><h2>Waiting for approval</h2><div id="pending"></div></section>
+<section><h2>Bad replies (👎)</h2><div id="bad"></div></section>
+<section><h2>Approved</h2><div id="approved"></div></section>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);let db,rows=[];
+try{db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
+async function all(table){const out=[];for(let f=0;;f+=1000){const {data,error}=await db.from(table).select("*").order("id").range(f,f+999);if(error)throw error;out.push(...data);if(data.length<1000)return out}}
+function row(text,buttons){const r=document.createElement("div");r.className="row";const s=document.createElement("span");s.textContent=text;r.append(s);
+ for(const [name,fn] of buttons){const b=document.createElement("button");b.textContent=name;b.onclick=async()=>{const {error}=await fn();if(error)$("msg").textContent=error.message;else load()};r.append(b)}return r}
+async function load(){try{rows=await all("lessons");const bad=(await all("ratings")).filter(x=>!x.good);
+ const del=(t,id)=>["Delete",()=>db.from(t).delete().eq("id",id)];
+ $("pending").replaceChildren(...rows.filter(x=>!x.approved).map(x=>row(x.q+" → "+x.a,[["Approve",()=>db.from("lessons").update({approved:true}).eq("id",x.id)],del("lessons",x.id)])));
+ $("approved").replaceChildren(...rows.filter(x=>x.approved).map(x=>row(x.q+" → "+x.a,[del("lessons",x.id)])));
+ $("bad").replaceChildren(...bad.map(x=>row(x.q+" → "+x.reply,[["Clear",()=>db.from("ratings").delete().eq("id",x.id)]])))}
+ catch(e){$("msg").textContent=e.message}}
+$("out").onclick=async()=>{if(db)await db.auth.signOut();location.href="index.html"};
+(async()=>{if(!db){$("msg").textContent="Fill in config.js first.";return}
+ const {data}=await db.rpc("is_admin");if(!data){location.replace("login.html");return}
+ $("panel").hidden=false;$("msg").textContent="";load()})();
+$("dl").onclick=()=>{const learned={};for(const x of rows.filter(x=>x.approved))(learned[x.q]=learned[x.q]||[]).push(x.a);
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({learned},null,1)],{type:"application/json"}));a.download="lessons.json";a.click()};
+</script></body></html>
