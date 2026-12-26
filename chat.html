@@ -166,7 +166,37 @@ function rating(v,r){const d=document.createElement("div");d.className="rate";co
   x.onclick=async()=>{d.querySelectorAll("button").forEach(n=>n.disabled=true);x.classList.add("on");let ok=false;try{ok=!!db&&!(await db.from("ratings").insert({q:v.slice(0,300),reply:r.slice(0,1000),good})).error}catch(e){}
    note.textContent=ok?"Thanks!":"Couldn't send your rating.";if(!good)suggest(v)};d.append(x)}
  d.append(note);$("log").append(d);$("log").scrollTop=$("log").scrollHeight}
-async function send(v){v=v.trim();if(!v)return;add(v,true);const c=command(v);let r=c||reply(v);if(r===STUMPED)r=await lookup(v)||r;add(r);say(r);
+// Live extras: time, weather, currency, translation and jokes. All free services, no keys.
+const get=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(7000)});if(!r.ok)throw 0;return r.json()};
+const MONEY={dollar:"USD",dollars:"USD","$":"USD",peso:"PHP",pesos:"PHP","₱":"PHP",euro:"EUR",euros:"EUR","€":"EUR",pound:"GBP",pounds:"GBP","£":"GBP",yen:"JPY","¥":"JPY",won:"KRW",yuan:"CNY",ringgit:"MYR",baht:"THB",rupee:"INR",rupees:"INR",rupiah:"IDR"};
+const LANGS={english:"en",japanese:"ja",korean:"ko",chinese:"zh-CN",spanish:"es",french:"fr",german:"de",italian:"it",tagalog:"tl",filipino:"tl",thai:"th",vietnamese:"vi",indonesian:"id",malay:"ms",arabic:"ar",russian:"ru",portuguese:"pt",hindi:"hi"};
+const SKY={0:"clear",1:"mostly clear",2:"partly cloudy",3:"cloudy",45:"foggy",48:"foggy",51:"light drizzle",53:"drizzle",55:"heavy drizzle",61:"light rain",63:"rain",65:"heavy rain",71:"light snow",73:"snow",75:"heavy snow",80:"light showers",81:"showers",82:"heavy showers",95:"thunderstorm",96:"thunderstorm with hail",99:"thunderstorm with hail"};
+async function extras(raw){const msg=norm(raw).replace(/^(limbo|limbot) /,""),text=raw.trim().replace(/[?.!]+$/,"");let m;
+ if(/^(what time is it|what is the (time|date)|what (day|date) is (it|today)|what is today)( now| today)?$/.test(msg))
+  return"It's "+new Date().toLocaleString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"})+".";
+ try{
+  if(m=text.match(/\bweather\s+(?:in|at|for)\s+(.+?)(?:\s+(?:today|now))?$/i)){
+   const p=(await get("https://geocoding-api.open-meteo.com/v1/search?count=1&name="+encodeURIComponent(m[1]))).results?.[0];
+   if(!p)return`I couldn't find a place called ${m[1]}.`;
+   const c=(await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code`)).current;
+   return`${p.name}, ${p.country}: ${c.temperature_2m}°C, ${SKY[c.weather_code]||"mixed weather"}. Humidity ${c.relative_humidity_2m}%, wind ${c.wind_speed_10m} km/h.\n\nSource: Open-Meteo`}
+  if(m=text.match(/^(?:convert\s+|how much is\s+)?([$₱€£¥])?\s*(\d[\d,]*(?:\.\d+)?)\s*([a-z]+)?\s+(?:to|in|into)\s+([a-z]+|[$₱€£¥])$/i)){
+   const code=w=>{if(!w)return null;const k=w.toLowerCase();return MONEY[k]||(/^(usd|php|eur|gbp|jpy|krw|cny|myr|thb|inr|idr|sgd|hkd|aud|cad|chf|nzd)$/.test(k)?k.toUpperCase():null)};
+   const amount=+m[2].replace(/,/g,""),from=code(m[3]||m[1]),to=code(m[4]);
+   if(from&&to){const rate=from===to?1:(await get(`https://api.frankfurter.dev/v1/latest?base=${from}&symbols=${to}`)).rates[to];
+    return`${amount.toLocaleString("en-US")} ${from} = ${(amount*rate).toLocaleString("en-US",{maximumFractionDigits:2})} ${to}\n\nSource: Frankfurter (daily rate)`}}
+  if(m=text.match(/^translate\s+["“]?(.+?)["”]?\s+(?:to|into|in)\s+([a-z]+)$/i)){
+   const to=LANGS[m[2].toLowerCase()];
+   if(!to)return"I can translate from English to: "+Object.keys(LANGS).filter(x=>x!=="english").join(", ")+".";
+   const j=await get(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(m[1].slice(0,400))}&langpair=en|${to}`);
+   if(+j.responseStatus!==200)throw 0;
+   return`${j.responseData.translatedText}\n\nSource: MyMemory`}
+  if(/^((tell|give) me (a|another) joke|another joke|joke)$/.test(msg)){
+   const j=await get("https://v2.jokeapi.dev/joke/Any?safe-mode");if(j.error)throw 0;
+   return j.type==="twopart"?`${j.setup}\n\n${j.delivery}`:j.joke}
+ }catch(e){if(/joke/.test(msg))return null;return"I couldn't reach that service right now. Try again in a bit."}
+ return null}
+async function send(v){v=v.trim();if(!v)return;add(v,true);const c=command(v);let r=c;if(!r){const n=norm(v),safe=!crisis(n)&&!crisis(loose(n))&&!own(taught(),n);r=(safe&&await extras(v))||reply(v)}if(r===STUMPED)r=await lookup(v)||r;add(r);say(r);
  if(r===STUMPED)$("q").value=v.slice(0,120);
  if(!c&&!r.startsWith("I'm really sorry you're"))rating(v,r)}
 $("logout").onclick=async()=>{try{await supabase.createClient(SUPABASE_URL,SUPABASE_KEY).auth.signOut();sessionStorage.removeItem("limbotName")}catch(e){}location.reload()};
