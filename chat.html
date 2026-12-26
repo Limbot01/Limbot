@@ -31,6 +31,10 @@ header button{white-space:nowrap;padding:8px 11px}header h1{overflow:hidden;whit
 .rate button:hover{color:var(--pl);background:var(--soft)}.rate button:active{transform:scale(.85)}.rate button.on{color:#fff;background:var(--p)}
 .rate button:disabled{cursor:default}.rate svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rate .down svg{transform:rotate(180deg)}
 .row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.row span{flex:1;overflow-wrap:anywhere}
+#tour{width:min(520px,92%);max-height:88dvh;padding:16px;border:1px solid var(--line);border-radius:22px;background:#0d0c12;color:var(--fg)}
+#tour[open]{display:flex;flex-direction:column;gap:10px}#tour::backdrop{background:#000c}#tour h2{margin:0;font-size:18px}
+#tourText{overflow-y:auto;min-height:0;flex:1;padding:0 10px;border:1px solid var(--line);border-radius:14px}#tourText h1{font-size:18px;letter-spacing:normal;font-style:normal}#tourText h2{font-size:15px;margin:14px 0 4px}#tourText a{color:#4da3ff}#tourText ul{padding-left:18px}
+#tourBtn:disabled{opacity:.5;cursor:default}
 </style></head><body>
 <header><a href="index.html"><img src="mark.png" alt="Limbot home"></a><h1>LIMBOT</h1><button id="voiceBtn" aria-pressed="false">Sound off</button><button id="teachBtn">Teach</button><button id="listBtn">Lessons</button></header>
 <div class="panel" id="teach">
@@ -39,6 +43,15 @@ header button{white-space:nowrap;padding:8px 11px}header h1{overflow:hidden;whit
 <div class="panel" id="list"><div id="rows"></div></div>
 <div id="log" aria-live="polite"><div id="hero"><img src="logo.png" alt="Limbot"><div id="chips"><button>Tell me a joke</button><button>Roast me</button><button>Define computer</button><button>What can you do</button></div></div></div>
 <small id="status" role="status"></small>
+<dialog id="tour" aria-labelledby="tourTitle">
+<h2 id="tourTitle">Welcome to Limbot</h2>
+<div id="tourText" tabindex="0">
+<p>Type a message to chat. Tap <b>Teach</b> to suggest a new reply, and 👍 or 👎 to rate one.</p>
+<p><b>Scroll down to read our Privacy Policy.</b></p>
+<div id="tourPolicy">Loading... <a href="privacy.html" target="_blank">Open the Privacy Policy</a></div>
+</div>
+<button class="go" id="tourBtn" disabled>Please read (10)</button>
+</dialog>
 <form id="cf"><button type="button" id="mic" hidden>🎤</button><input id="msg" placeholder="Message Limbo" autocomplete="off" maxlength="300"><button class="go">Send</button></form>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
@@ -144,10 +157,18 @@ $("tf").onsubmit=async e=>{e.preventDefault();const q=$("q").value.trim(),list=[
 draw();
 async function greet(){let name="",admin=false;try{name=sessionStorage.getItem("limbotName")||""}catch(e){}
  try{const c=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);admin=!!(await c.rpc("is_admin")).data}catch(e){}
- add(admin?"Hello Admin! Good to see you, boss.":name?`Hello, ${name}! I'm Limbo. What's up?`:"Hello! I'm Limbo. What's up?")}
+ add(admin?"Hello Admin! Good to see you, boss.":name?`Hello, ${name}! I'm Limbo. What's up?`:"Hello, User! I'm Limbo. What's up?")}
 fetch("knowledge.json").then(r=>r.json()).then(j=>{base=j;greet()}).catch(()=>add("My lessons didn't load. Refresh the page."));
 (async()=>{try{if(!SUPABASE_URL.startsWith("http"))throw 0;db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  for(let from=0;;from+=1000){const {data,error}=await db.from("lessons").select("q,a").eq("approved",true).order("id").range(from,from+999);if(error)throw error;docs.push(...data);if(data.length<1000)break}
  draw();$("note").textContent="Suggestions are reviewed before everyone gets them. No personal info, please. 👍/👎 sends your message and his reply to the owner."}
  catch(e){$("note").textContent="Shared lessons aren't connected right now."}})();
+// First-visit tutorial. The policy text comes from privacy.html, so edit it only there.
+function tutorial(){try{if(localStorage.getItem("limbotTutorial"))return}catch(e){}
+ const t=$("tour"),b=$("tourBtn");if(!t.showModal)return;let left=10,done=false;
+ t.oncancel=e=>e.preventDefault();t.onclose=()=>{if(!done)t.showModal()};t.showModal();
+ fetch("privacy.html").then(r=>{if(!r.ok)throw 0;return r.text()}).then(h=>{const p=new DOMParser().parseFromString(h,"text/html").getElementById("policy");$("tourPolicy").replaceChildren(...p.childNodes)}).catch(()=>{});
+ const timer=setInterval(()=>{left--;b.textContent=left>0?`Please read (${left})`:"I've read it";if(left<=0){b.disabled=false;clearInterval(timer)}},1000);
+ b.onclick=()=>{done=true;try{localStorage.setItem("limbotTutorial","1")}catch(e){}t.close()}}
+tutorial();
 </script></body></html>
