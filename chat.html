@@ -107,10 +107,19 @@ function sum(raw){const num="-?\\d+(?:\\.\\d+)?",op="(\\+|-|\\*|x|times|\\/|divi
   if(s==="+"||s==="-"){signs.push(s);terms.push(v)}else terms.push(s==="/"||s==="divided by"?terms.pop()/v:terms.pop()*v)}
  const r=signs.reduce((t,s,i)=>s==="+"?t+terms[i+1]:t-terms[i+1],terms[0]);
  return isFinite(r)?"The answer is "+(+r.toFixed(8)):"I can't calculate that."}
+// Remembers the visitor's name (from login or "my name is ...") for this tab only.
+let boss=false,myName="";
+function aboutName(raw,msg){
+ const told=raw.trim().match(/^(?:my name is|ang pangalan ko ay)\s+(\p{L}[\p{L}\p{M}' .-]{0,29}?)[.!]*$/iu);
+ if(told&&!/^not\b/i.test(told[1])){myName=told[1];try{sessionStorage.setItem("limbotName",myName)}catch(e){}return`Nice to meet you, ${myName}!`}
+ if(!/^(limbo |limbot )?(what is my name|do you (know|remember) my name|who am i|ano (ang )?pangalan ko)( limbo| limbot)?$/.test(msg))return null;
+ let n=myName;try{n=n||sessionStorage.getItem("limbotName")||""}catch(e){}
+ return boss?"You're the Admin, boss.":n?`Your name is ${n}.`:"I don't have your name yet. Say: my name is ..."}
 function reply(raw){const msg=norm(raw);if(!msg)return"I didn't catch that.";
  if(crisis(msg)||crisis(loose(msg)))
   return"I'm really sorry you're dealing with this. Please tell someone you trust or someone nearby right now, and stay with them. If you may be in immediate danger, contact local emergency services or go to the nearest emergency department. In the Philippines you can call the NCMH Crisis Hotline on 1553 or 0917 899 8727. You don't have to handle this alone.";
  const s=sum(raw);if(s!==null)return s;
+ const who=aboutName(raw,msg);if(who)return who;
  const t=taught();let k=smart(msg,t);if(k){const b=smart(msg,base);return pick(b?[...t[k],...base[b]]:t[k],k)}
  if(own(base,msg))return pick(base[msg],msg);
  k=meaning(msg);if(k&&!own(base,loose(msg)))return pick(base[k],k);
@@ -157,6 +166,7 @@ $("tf").onsubmit=async e=>{e.preventDefault();const q=$("q").value.trim(),list=[
 draw();
 async function greet(){let name="",admin=false;try{name=sessionStorage.getItem("limbotName")||""}catch(e){}
  try{const c=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);admin=!!(await c.rpc("is_admin")).data}catch(e){}
+ boss=admin;
  add(admin?"Hello Admin! Good to see you, boss.":name?`Hello, ${name}! I'm Limbo. What's up?`:"Hello, User! I'm Limbo. What's up?")}
 fetch("knowledge.json").then(r=>r.json()).then(j=>{base=j;greet()}).catch(()=>add("My lessons didn't load. Refresh the page."));
 (async()=>{try{if(!SUPABASE_URL.startsWith("http"))throw 0;db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
