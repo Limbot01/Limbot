@@ -128,6 +128,18 @@ function aboutName(raw,msg){
  if(!/^(limbo |limbot )?(what is my name|do you (know|remember) my name|who am i|ano (ang )?pangalan ko)( limbo| limbot)?$/.test(msg))return null;
  let n=myName;try{n=n||sessionStorage.getItem("limbotName")||""}catch(e){}
  return boss?"You're the Admin, boss.":n?`Your name is ${n}.`:"I don't have your name yet. Say: my name is ..."}
+const STUMPED="Ooh, that's a new one. Tap Teach and give me your best answer.";
+// Looks up factual questions on Wikipedia when Limbo has no reply of his own. Sensitive topics are skipped.
+const SKIP=/\b(suicide|self harm|kill|porn|sex|nude|bomb|weapon|poison|overdose)/;
+async function lookup(raw){const m=norm(raw).match(/^(?:what is|what are|who is|who was|where is|define|tell me about|meaning of) (?:(?:an?|the) )?(.+)$/);
+ if(!m||SKIP.test(m[1]))return null;
+ try{// Search first, so lowercase names still find the right page title.
+  const s=await(await fetch("https://en.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&origin=*&search="+encodeURIComponent(m[1]),{signal:AbortSignal.timeout(6000)})).json();
+  const title=s[1][0];if(!title||SKIP.test(title.toLowerCase()))return null;
+  const r=await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(title.replace(/ /g,"_")),{signal:AbortSignal.timeout(6000)});
+  if(!r.ok)return null;const j=await r.json();if(j.type!=="standard"||!j.extract)return null;
+  const t=j.extract.length>400?j.extract.slice(0,400).replace(/\s+\S*$/,"")+"…":j.extract;
+  return`${t}\n\nSource: Wikipedia, ${j.content_urls.desktop.page}`}catch(e){return null}}
 function reply(raw){const msg=norm(raw);if(!msg)return"I didn't catch that.";
  if(crisis(msg)||crisis(loose(msg)))
   return"I'm really sorry you're dealing with this. Please tell someone you trust or someone nearby right now, and stay with them. If you may be in immediate danger, contact local emergency services or go to the nearest emergency department. In the Philippines you can call the NCMH Crisis Hotline on 1553 or 0917 899 8727. You don't have to handle this alone.";
@@ -137,7 +149,7 @@ function reply(raw){const msg=norm(raw);if(!msg)return"I didn't catch that.";
  if(own(base,msg))return pick(base[msg],msg);
  k=meaning(msg);if(k&&!own(base,loose(msg)))return pick(base[k],k);
  k=smart(msg,base);if(k)return pick(base[k],k);
- return"I don't know that yet. Tap Teach and suggest an answer."}
+ return STUMPED}
 let sound=false;
 function say(t){if(!sound||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.text=t.slice(0,500);speechSynthesis.speak(u)}
 function show(p,on){document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));if(p&&on)$(p).classList.add("on")}
@@ -154,8 +166,8 @@ function rating(v,r){const d=document.createElement("div");d.className="rate";co
   x.onclick=async()=>{d.querySelectorAll("button").forEach(n=>n.disabled=true);x.classList.add("on");let ok=false;try{ok=!!db&&!(await db.from("ratings").insert({q:v.slice(0,300),reply:r.slice(0,1000),good})).error}catch(e){}
    note.textContent=ok?"Thanks!":"Couldn't send your rating.";if(!good)suggest(v)};d.append(x)}
  d.append(note);$("log").append(d);$("log").scrollTop=$("log").scrollHeight}
-function send(v){v=v.trim();if(!v)return;add(v,true);const c=command(v),r=c||reply(v);add(r);say(r);
- if(r.startsWith("I don't know that"))$("q").value=v.slice(0,120);
+async function send(v){v=v.trim();if(!v)return;add(v,true);const c=command(v);let r=c||reply(v);if(r===STUMPED)r=await lookup(v)||r;add(r);say(r);
+ if(r===STUMPED)$("q").value=v.slice(0,120);
  if(!c&&!r.startsWith("I'm really sorry you're"))rating(v,r)}
 $("logout").onclick=async()=>{try{await supabase.createClient(SUPABASE_URL,SUPABASE_KEY).auth.signOut();sessionStorage.removeItem("limbotName")}catch(e){}location.reload()};
 $("cf").onsubmit=e=>{e.preventDefault();const v=$("msg").value;$("msg").value="";send(v)};
