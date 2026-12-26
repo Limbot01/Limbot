@@ -47,6 +47,8 @@ header{background:#0d0c12cc}
 #hero img{filter:drop-shadow(0 0 28px #7b45c455)}
 #cf{border-top:1px solid var(--line);background:#0d0c12cc}
 #cf input,#cf button{min-height:46px}
+.disclaimer{margin:0;padding:0 12px 8px;text-align:center;font-size:12px;letter-spacing:.08em;color:var(--mut);background:#0d0c12cc}
+.disclaimer span{color:var(--pl);margin:0 6px}
 </style></head><body>
 <header><a href="index.html"><img src="mark.png" alt="Limbot home"></a><h1>LIMBOT</h1><button id="voiceBtn" aria-pressed="false">Sound off</button><button id="teachBtn">Teach</button><button id="listBtn">Lessons</button></header>
 <nav id="adminBar" class="adminbar" hidden><a href="admin.html">Admin panel</a><button type="button" id="logout">Log out</button></nav>
@@ -66,6 +68,7 @@ header{background:#0d0c12cc}
 <button class="go" id="tourBtn" disabled>Please read (10)</button>
 </dialog>
 <form id="cf"><button type="button" id="mic" hidden>🎤</button><input id="msg" placeholder="Message Limbo" autocomplete="off" maxlength="300"><button class="go">Send</button></form>
+<p class="disclaimer"><span aria-hidden="true">✦</span> Limbo can make mistakes <span aria-hidden="true">✦</span></p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script>
@@ -73,7 +76,7 @@ const $=id=>document.getElementById(id);
 let base={},docs=[],db=null;
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const CON={"what's":"what is",whats:"what is","how's":"how is",hows:"how is","who's":"who is","i'm":"i am",im:"i am","you're":"you are",youre:"you are","it's":"it is",dont:"do not","don't":"do not","can't":"cannot",cant:"cannot","didn't":"did not","doesn't":"does not"};
-function norm(t){t=t.toLowerCase().trim().replace(/’/g,"'");for(const [o,n] of Object.entries(CON))t=t.replace(new RegExp("\\b"+o+"\\b","g"),n);return (t.match(/[a-z0-9']+/g)||[]).join(" ")}
+function norm(t){t=t.normalize("NFC").toLowerCase().trim().replace(/’/g,"'");for(const [o,n] of Object.entries(CON))t=t.replace(new RegExp("\\b"+o+"\\b","g"),n);return (t.match(/[\p{L}\p{M}\p{N}']+/gu)||[]).join(" ")}
 // Random reply that is never the same as the last one for that question.
 const last=new Map();
 const pick=(a,key)=>{const u=[...new Set(a)],o=u.length>1?u.filter(x=>x!==last.get(key)):u,r=o[Math.floor(Math.random()*o.length)];last.set(key,r);return r};
@@ -84,7 +87,9 @@ function match(msg,o){if(own(o,msg))return msg;const p=` ${msg} `,keys=Object.ke
  const rest=words.filter(w=>!["limbo","limbot","bro","there","pls","please"].includes(w));
  if(rest.length===1&&own(o,rest[0]))return rest[0];return null}
 const CRISIS=/\b((want|wanna|going|gonna) (to )?(die|end it all)|(kill|killing|hurt|hurting|harm|harming|cut|cutting) myself|(end|ending|take|taking) my (own )?life|(i am|i feel|feeling) suicidal|(thinking (about|of)|commit|committing) suicide|(do not|dont) (want|wanna) (to )?(live|be alive)|better off without me|no reason to live|gusto ko (na|nang) mamatay|magpapakamatay)\b/;
-const crisis=m=>CRISIS.test(m);
+// Extra phrases, including common typos and other languages. Matched anywhere in the message.
+const CRISIS_MORE=/\bkms\b|\bkys\b|\b(i am|i feel|feeling|im) (so |very |really )?suicidal|\bi (wnat|wan|want) to (die|disappear)\b|\b(do not|dont) (want|wanna|want to) (to )?(be here|exist|wake up)|ayoko (na|nang) (mabuhay|magising)|gusto ko (na )?(mawala|maglaho)|quiero (morir|suicidarme|matarme)|no quiero vivir|je veux mourir|ich will sterben|quero morrer|voglio morire|saya (ingin|mau) mati|aku (ingin|mau) mati|tôi muốn chết|死にたい|消えたい|自殺したい|죽고 ?싶|자살하고 ?싶|想死|不想活|أريد أن أموت|хочу умереть|не хочу жить|मरना चाहता|मरना चाहती|อยากตาย/u;
+const crisis=m=>CRISIS.test(m)||CRISIS_MORE.test(m);
 // Smarter matching: slang, typos and "what is X" questions.
 const SLANG={u:"you",r:"are",ur:"your",wat:"what",wut:"what",wats:"what is",pls:"please",plz:"please",thx:"thanks",ty:"thank you",helo:"hello",gud:"good",abt:"about",luv:"love",kamusta:"kumusta",wanna:"want to",gonna:"going to"};
 const FILLER=["limbo","limbot","bro","there","pls","please","po","hey","so"];
@@ -114,7 +119,9 @@ function meaning(msg){const d=loose(msg).match(/^(?:define|what does (.+) mean|m
  if(w.includes(" ")||w.length<5)return null;
  const near=Object.keys(base).filter(k=>k.startsWith("define ")&&dist(w,k.slice(7))===1);return near.length===1?near[0]:null}
 function sum(raw){const num="-?\\d+(?:\\.\\d+)?",op="(\\+|-|\\*|x|times|\\/|divided by)";
- const m=raw.replace(/,/g,"").match(new RegExp(num+"(?:\\s*"+op+"\\s*"+num+")+","i"));if(!m)return null;
+ const q=raw.trim().toLowerCase().replace(/,/g,"").replace(/^(?:(?:limbo|limbot) )?(?:what is|what's|whats|how much is|calculate|compute|solve)\s+/,"").replace(/[\s=?.!]+$/,"");
+ if(q==="24/7"||/^\d+(?:-\d+){2,}$|^\d+(?:\/\d+){2,}$/.test(q))return null;
+ const m=q.match(new RegExp("^"+num+"(?:\\s*"+op+"\\s*"+num+")+$","i"));if(!m)return null;
  const first=m[0].match(new RegExp("^"+num))[0],terms=[+first],signs=[];
  for(const [,o,n] of m[0].slice(first.length).matchAll(new RegExp("\\s*"+op+"\\s*("+num+")","gi"))){const v=+n,s=o.toLowerCase();
   if(s==="+"||s==="-"){signs.push(s);terms.push(v)}else terms.push(s==="/"||s==="divided by"?terms.pop()/v:terms.pop()*v)}
@@ -142,7 +149,7 @@ async function lookup(raw){const m=norm(raw).match(/^(?:what is|what are|who is|
   return`${t}\n\nSource: Wikipedia, ${j.content_urls.desktop.page}`}catch(e){return null}}
 function reply(raw){const msg=norm(raw);if(!msg)return"I didn't catch that.";
  if(crisis(msg)||crisis(loose(msg)))
-  return"I'm really sorry you're dealing with this. Please tell someone you trust or someone nearby right now, and stay with them. If you may be in immediate danger, contact local emergency services or go to the nearest emergency department. In the Philippines you can call the NCMH Crisis Hotline on 1553 or 0917 899 8727. You don't have to handle this alone.";
+  return"I'm really sorry you're dealing with this. Please tell someone you trust or someone nearby right now, and stay with them. If you may be in immediate danger, contact local emergency services or go to the nearest emergency department. In the Philippines you can call the NCMH Crisis Hotline on 1553 or 0917 899 8727. In other countries, findahelpline.com lists free local helplines. You don't have to handle this alone.";
  const s=sum(raw);if(s!==null)return s;
  const who=aboutName(raw,msg);if(who)return who;
  const t=taught();let k=smart(msg,t);if(k){const b=smart(msg,base);return pick(b?[...t[k],...base[b]]:t[k],k)}
@@ -151,7 +158,7 @@ function reply(raw){const msg=norm(raw);if(!msg)return"I didn't catch that.";
  k=smart(msg,base);if(k)return pick(base[k],k);
  return STUMPED}
 let sound=false;
-function say(t){if(!sound||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.text=t.slice(0,500);speechSynthesis.speak(u)}
+function say(t){if(!sound||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=/[\u3040-\u30ff]/.test(t)?"ja-JP":/[\uac00-\ud7af]/.test(t)?"ko-KR":/[\u4e00-\u9fff]/.test(t)?"zh-CN":/[\u0600-\u06ff]/.test(t)?"ar-SA":/[\u0400-\u04ff]/.test(t)?"ru-RU":/[\u0e00-\u0e7f]/.test(t)?"th-TH":"en-US";u.text=t.slice(0,500);speechSynthesis.speak(u)}
 function show(p,on){document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));if(p&&on)$(p).classList.add("on")}
 function command(v){const c=norm(v).replace(/^(limbo|limbot) /,"");
  if(c==="open teach"||c==="teach mode"){show("teach",true);return"Teach panel open."}
@@ -205,7 +212,7 @@ $("chips").onclick=e=>{if(e.target.tagName==="BUTTON")send(e.target.textContent)
 $("voiceBtn").onclick=()=>{if(!window.speechSynthesis){$("status").textContent="This browser can't speak replies.";return}sound=!sound;speechSynthesis.cancel();$("voiceBtn").textContent=sound?"Sound on":"Sound off";$("voiceBtn").classList.toggle("on",sound);$("voiceBtn").setAttribute("aria-pressed",sound);say("Sound on.")};
 function voice(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R){$("status").textContent="Voice input isn't available in this browser. Use your keyboard's mic.";return}
- const d=new R();d.lang="en-US";d.interimResults=true;let on=false,heard="";$("mic").hidden=false;$("mic").setAttribute("aria-label","Speak");
+ const d=new R();d.lang=navigator.language||"en-US";d.interimResults=true;let on=false,heard="";$("mic").hidden=false;$("mic").setAttribute("aria-label","Speak");
  d.onstart=()=>{on=true;heard="";$("mic").classList.add("on");$("status").textContent="Listening..."};
  d.onresult=e=>{heard=Array.from(e.results,x=>x[0].transcript).join("");$("status").textContent="Hearing: "+heard};
  d.onerror=()=>{heard=""};
