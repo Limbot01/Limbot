@@ -23,12 +23,15 @@ input{flex:1;min-width:0;font:inherit;padding:11px 15px;border-radius:999px;bord
 .panel{display:none;margin:8px 12px 0;padding:12px;border:1px solid var(--line);border-radius:18px;max-height:50%;overflow-y:auto;flex-shrink:0}
 .panel.on{display:block}.panel form{flex-direction:column;padding:0 0 8px}
 small{color:var(--mut)}#status{padding:0 16px;min-height:1.4em}
-header button{white-space:nowrap;padding:8px 11px}header h1{overflow:hidden;white-space:nowrap}
+header{flex-wrap:wrap;justify-content:flex-end}header button{white-space:nowrap;padding:8px 11px}header h1{overflow:hidden;white-space:nowrap}
 @media(max-width:520px){header h1{font-size:0}}
-.rate{align-self:flex-start;display:flex;gap:6px;margin-top:-6px}.rate button{padding:2px 10px}
+.rate{align-self:flex-start;display:flex;align-items:center;gap:2px;margin:-6px 0 0 6px;color:var(--mut);font-size:13px}
+.rate button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;background:none;color:var(--mut);transition:color .15s,background .15s,transform .15s}
+.rate button:hover{color:var(--pl);background:var(--soft)}.rate button:active{transform:scale(.85)}.rate button.on{color:#fff;background:var(--p)}
+.rate button:disabled{cursor:default}.rate svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rate .down svg{transform:rotate(180deg)}
 .row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.row span{flex:1;overflow-wrap:anywhere}
 </style></head><body>
-<header><a href="index.html"><img src="mark.png" alt="Limbot home"></a><h1>LIMBOT</h1><button id="voiceBtn" aria-pressed="false">Sound off</button><button id="teachBtn">Teach</button><button id="listBtn">Lessons</button></header>
+<header><a href="index.html"><img src="mark.png" alt="Limbot home"></a><h1>LIMBOT</h1><button id="voiceBtn" aria-pressed="false">Sound off</button><button id="smartBtn">Smart mode</button><button id="teachBtn">Teach</button><button id="listBtn">Lessons</button></header>
 <div class="panel" id="teach">
 <form id="tf"><input id="q" placeholder="When someone says..." maxlength="120" required><input id="a" placeholder="Limbo answers..." maxlength="300" required><button class="go">Teach him</button></form>
 <small id="note">Connecting to shared lessons...</small></div>
@@ -53,6 +56,34 @@ function match(msg,o){if(own(o,msg))return msg;const p=` ${msg} `,keys=Object.ke
  if(rest.length===1&&own(o,rest[0]))return rest[0];return null}
 const CRISIS=/\b((want|wanna|going|gonna) (to )?(die|end it all)|(kill|killing|hurt|hurting|harm|harming|cut|cutting) myself|(end|ending|take|taking) my (own )?life|(i am|i feel|feeling) suicidal|(thinking (about|of)|commit|committing) suicide|(do not|dont) (want|wanna) (to )?(live|be alive)|better off without me|no reason to live|gusto ko (na|nang) mamatay|magpapakamatay)\b/;
 const crisis=m=>CRISIS.test(m);
+// Smarter matching: slang, typos and "what is X" questions.
+const SLANG={u:"you",r:"are",ur:"your",wat:"what",wut:"what",wats:"what is",pls:"please",plz:"please",thx:"thanks",ty:"thank you",helo:"hello",gud:"good",abt:"about",luv:"love",kamusta:"kumusta",wanna:"want to",gonna:"going to"};
+const FILLER=["limbo","limbot","bro","there","pls","please","po","hey","so"];
+const loose=m=>m.split(" ").map(w=>own(SLANG,w)?SLANG[w]:w).join(" ");
+const trim=m=>{const w=m.split(" ").filter(x=>!FILLER.includes(x));return w.length?w.join(" "):m};
+// Edit distance; two swapped letters count as one typo.
+function dist(a,b){const d=[...Array(a.length+1)].map((_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}
+ return d[a.length][b.length]}
+// Total typos between two phrases, or 99 if they are too different. Short words must be exact.
+function typos(a,b){const x=a.split(" "),y=b.split(" ");if(x.length!==y.length)return 99;let t=0;
+ for(let i=0;i<x.length;i++){if(x[i]===y[i])continue;const n=dist(x[i],y[i]),len=Math.max(x[i].length,y[i].length);
+  const swapped=len===3&&n===1&&[...x[i]].sort().join()===[...y[i]].sort().join();
+  if(n>(len<4?0:len<8?1:2)&&!swapped)return 99;t+=n}
+ return t<=2?t:99}
+// Returns a key only when one is clearly the closest.
+function closest(m,keys){let best=null,low=99,tie=false;for(const k of keys){const n=typos(m,k);if(n<low){best=k;low=n;tie=false}else if(n===low)tie=true}return low<99&&!tie?best:null}
+const GREET=["low","loe","lo","elo","ello","hellow","hllo","helow"];
+function smart(msg,o){if(!own(o,msg)&&GREET.includes(trim(msg)))msg="hello";const tries=[...new Set([msg,loose(msg),trim(loose(msg))])];
+ for(const t of tries){const k=match(t,o);if(k)return k}
+ const keys=Object.keys(o).filter(k=>!k.startsWith("define "));
+ for(const t of tries){if(t.startsWith("define "))continue;const k=closest(t,keys);if(k)return k}
+ return null}
+function meaning(msg){const d=loose(msg).match(/^(?:define|what does (.+) mean|meaning of|what is(?: an?)?|what are)(?: (.+))?$/);if(!d)return null;
+ const w=d[1]||d[2];if(!w)return null;if(own(base,"define "+w))return"define "+w;
+ if(w.includes(" ")||w.length<5)return null;
+ const near=Object.keys(base).filter(k=>k.startsWith("define ")&&dist(w,k.slice(7))===1);return near.length===1?near[0]:null}
 function sum(raw){const num="-?\\d+(?:\\.\\d+)?",op="(\\+|-|\\*|x|times|\\/|divided by)";
  const m=raw.replace(/,/g,"").match(new RegExp(num+"(?:\\s*"+op+"\\s*"+num+")+","i"));if(!m)return null;
  const first=m[0].match(new RegExp("^"+num))[0],terms=[+first],signs=[];
@@ -61,12 +92,13 @@ function sum(raw){const num="-?\\d+(?:\\.\\d+)?",op="(\\+|-|\\*|x|times|\\/|divi
  const r=signs.reduce((t,s,i)=>s==="+"?t+terms[i+1]:t-terms[i+1],terms[0]);
  return isFinite(r)?"The answer is "+(+r.toFixed(8)):"I can't calculate that."}
 function reply(raw){const msg=norm(raw);if(!msg)return"I didn't catch that.";
- if(crisis(msg))
+ if(crisis(msg)||crisis(loose(msg)))
   return"I'm really sorry you're dealing with this. Please tell someone you trust or someone nearby right now, and stay with them. If you may be in immediate danger, contact local emergency services or go to the nearest emergency department. In the Philippines you can call the NCMH Crisis Hotline on 1553 or 0917 899 8727. You don't have to handle this alone.";
  const s=sum(raw);if(s!==null)return s;
- const t=taught();let k=match(msg,t);if(k)return pick(t[k]);
- const d=msg.match(/^(?:what does (\w+) mean|meaning of (\w+))$/);const q=d?"define "+(d[1]||d[2]):msg;
- k=d?(own(base,q)?q:null):match(q,base);if(k)return pick(base[k]);
+ const t=taught();let k=smart(msg,t);if(k)return pick(t[k]);
+ if(own(base,msg))return pick(base[msg]);
+ k=meaning(msg);if(k&&!own(base,loose(msg)))return pick(base[k]);
+ k=smart(msg,base);if(k)return pick(base[k]);
  return"I don't know that yet. Tap Teach and suggest an answer."}
 let sound=false;
 function say(t){if(!sound||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";speechSynthesis.speak(u)}
@@ -78,15 +110,40 @@ function command(v){const c=norm(v).replace(/^(limbo|limbot) /,"");
  if(c==="clear chat"){$("log").replaceChildren();return"Chat cleared."}
  return null}
 function suggest(v){$("q").value=v.slice(0,120);show("teach",true);$("a").focus()}
-function rating(v,r){const d=document.createElement("div");d.className="rate";
- for(const [icon,good,label] of [["👍",true,"Good reply"],["👎",false,"Bad reply"]]){const x=document.createElement("button");x.type="button";x.textContent=icon;x.setAttribute("aria-label",label);
-  x.onclick=async()=>{let ok=false;try{ok=!!db&&!(await db.from("ratings").insert({q:v.slice(0,300),reply:r.slice(0,1000),good})).error}catch(e){}
-   d.textContent=ok?"Thanks!":"Couldn't send your rating.";if(!good)suggest(v)};d.append(x)}
- $("log").append(d);$("log").scrollTop=$("log").scrollHeight}
-function send(v){v=v.trim();if(!v)return;add(v,true);const c=command(v),r=c||reply(v);add(r);say(r);
+const THUMB='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10zM7 10l4-7c1.700 0 2.700 1.300 2.400 3L13 9h6.200a2 2 0 0 1 2 2.400l-1.500 8a2 2 0 0 1-2 1.600H7"/></svg>';
+function rating(v,r){const d=document.createElement("div");d.className="rate";const note=document.createElement("span");note.setAttribute("role","status");
+ for(const [good,label] of [[true,"Good reply"],[false,"Bad reply"]]){const x=document.createElement("button");x.type="button";x.innerHTML=THUMB;x.className=good?"up":"down";x.title=label;x.setAttribute("aria-label",label);
+  x.onclick=async()=>{d.querySelectorAll("button").forEach(n=>n.disabled=true);x.classList.add("on");let ok=false;try{ok=!!db&&!(await db.from("ratings").insert({q:v.slice(0,300),reply:r.slice(0,1000),good})).error}catch(e){}
+   note.textContent=ok?"Thanks!":"Couldn't send your rating.";if(!good)suggest(v)};d.append(x)}
+ d.append(note);$("log").append(d);$("log").scrollTop=$("log").scrollHeight}
+// Smart mode: a small AI model that runs on this device and only answers what Limbot doesn't know.
+let engine=null,busy=false,chat=[];
+const RISKY=/\b(suicid\w*|die|dying|death|kill\w*|hurt\w*|harm\w*|cut(ting)?|overdose|pills?|poison\w*|starv\w*|purg\w*|weapon\w*|gun|bomb|drugs?|sex\w*|nude\w*|mamatay|patayin)\b/;
+$("smartBtn").onclick=async()=>{const b=$("smartBtn"),st=$("status");
+ if(engine||b.disabled)return;
+ if(!navigator.gpu){st.textContent="Smart mode needs a newer browser with WebGPU. Try updated Chrome.";return}
+ if(!confirm("Smart mode downloads about 300 MB the first time. Use Wi-Fi. Continue?"))return;
+ b.disabled=true;
+ try{const gpu=await navigator.gpu.requestAdapter();if(!gpu)throw new Error("this device has no usable graphics chip");
+  const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm@0.2.84");
+  const model="Qwen2.5-0.5B-Instruct-"+(gpu.features.has("shader-f16")?"q4f16_1":"q4f32_1")+"-MLC";
+  engine=await CreateMLCEngine(model,{initProgressCallback:p=>{st.textContent=p.text}});
+  b.textContent="Smart on";b.classList.add("on");st.textContent="Smart mode is ready. It can be wrong."}
+ catch(e){b.disabled=false;st.textContent="Smart mode couldn't start: "+e.message}};
+async function think(v){busy=true;add("Thinking...");const box=$("log").lastElementChild;let r="";
+ try{const res=await engine.chat.completions.create({messages:[{role:"system",content:"You are Limbot, a small chatbot with a playful, mildly sassy personality. Keep replies short, kind and suitable for all ages. Reply in simple English. If you are not sure of something, say so."},...chat.slice(-6),{role:"user",content:v}],max_tokens:150,temperature:0.6});
+  r=(res.choices[0].message.content||"").trim();
+  if(r)chat.push({role:"user",content:v},{role:"assistant",content:r})}catch(e){}
+ busy=false;
+ if(!box.isConnected)return;
+ box.textContent=r?"🧠 "+r:"My brain glitched. Try again.";$("log").scrollTop=$("log").scrollHeight;
+ if(r){say(r);rating(v,r)}}
+function send(v){v=v.trim();if(!v||busy)return;add(v,true);const c=command(v),r=c||reply(v);
+ if(engine&&r.startsWith("I don't know that")&&!RISKY.test(loose(norm(v)))){think(v);return}
+ add(r);say(r);
  if(r.startsWith("I don't know that"))$("q").value=v.slice(0,120);
  if(!c&&!r.startsWith("I'm really sorry you're"))rating(v,r)}
-$("cf").onsubmit=e=>{e.preventDefault();const v=$("msg").value;$("msg").value="";send(v)};
+$("cf").onsubmit=e=>{e.preventDefault();if(busy)return;const v=$("msg").value;$("msg").value="";send(v)};
 $("chips").onclick=e=>{if(e.target.tagName==="BUTTON")send(e.target.textContent)};
 $("voiceBtn").onclick=()=>{if(!window.speechSynthesis){$("status").textContent="This browser can't speak replies.";return}sound=!sound;speechSynthesis.cancel();$("voiceBtn").textContent=sound?"Sound on":"Sound off";$("voiceBtn").classList.toggle("on",sound);$("voiceBtn").setAttribute("aria-pressed",sound);say("Sound on.")};
 function voice(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;
