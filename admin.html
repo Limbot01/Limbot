@@ -18,7 +18,7 @@ const $=id=>document.getElementById(id);let db,rows=[];
 try{db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
 async function all(table){const out=[];for(let f=0;;f+=1000){const {data,error}=await db.from(table).select("*").order("id").range(f,f+999);if(error)throw error;out.push(...data);if(data.length<1000)return out}}
 function row(text,buttons){const r=document.createElement("div");r.className="row";const s=document.createElement("span");s.textContent=text;s.style.cssText="white-space:pre-wrap;min-width:0;max-height:240px;overflow:auto";r.append(s);
- for(const [name,fn] of buttons){const b=document.createElement("button");b.textContent=name;b.onclick=async()=>{const {error}=await fn();if(error)$("msg").textContent=error.message;else load()};r.append(b)}return r}
+ for(const [name,fn] of buttons){const b=document.createElement("button");b.textContent=name;b.onclick=async()=>{if((name==="Delete"||name==="Clear")&&!confirm(name+" this? It can't be undone."))return;const {error}=await fn();if(error)$("msg").textContent=error.message;else load()};r.append(b)}return r}
 async function load(){try{rows=await all("lessons");const bad=(await all("ratings")).filter(x=>!x.good);
  const del=(t,id)=>["Delete",()=>db.from(t).delete().eq("id",id)];
  $("pending").replaceChildren(...rows.filter(x=>!x.approved).map(x=>row(x.q+" → "+x.a,[["Approve",()=>db.from("lessons").update({approved:true}).eq("id",x.id)],del("lessons",x.id)])));

@@ -13,6 +13,7 @@ import json
 import operator
 import random
 import re
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -5980,11 +5981,19 @@ CONTRACTIONS = {
 }
 
 
+CRISIS_PATTERNS = (
+    r"\b((want|wanna|going|gonna) (to )?(die|end it all)|(kill|killing|hurt|hurting|harm|harming|cut|cutting) myself|(end|ending|take|taking) my (own )?life|(i am|i feel|feeling) suicidal|(thinking (about|of)|commit|committing) suicide|(do not|dont) (want|wanna) (to )?(live|be alive)|better off without me|no reason to live|gusto ko (na|nang) mamatay|magpapakamatay)\b",
+    r"\bkms\b|\bkys\b|\b(i am|i feel|feeling|im) (so |very |really )?suicidal|\bi (wnat|wan|want) to (die|disappear)\b|\b(do not|dont) (want|wanna|want to) (to )?(be here|exist|wake up)|ayoko (na|nang) (mabuhay|magising)|gusto ko (na )?(mawala|maglaho)|quiero (morir|suicidarme|matarme)|no quiero vivir|je veux mourir|ich will sterben|quero morrer|voglio morire|saya (ingin|mau) mati|aku (ingin|mau) mati|tôi muốn chết|死にたい|消えたい|自殺したい|죽고 ?싶|자살하고 ?싶|想死|不想活|أريد أن أموت|хочу умереть|не хочу жить|मरना चाहता|मरना चाहती|อยากตาย",
+)
+
+
 def normalize(text: str) -> str:
     text = text.lower().strip().replace("’", "'")
     for old, new in CONTRACTIONS.items():
         text = re.sub(r"\b" + re.escape(old) + r"\b", new, text)
-    return " ".join(re.findall(r"[a-z0-9']+", text))
+    text = unicodedata.normalize("NFC", text)
+    kept = (c if c == "'" or unicodedata.category(c)[0] in "LMN" else " " for c in text)
+    return " ".join("".join(kept).split())
 
 
 def fresh_memory() -> dict[str, Any]:
@@ -6031,6 +6040,10 @@ def safe_calculate(expression: str) -> int | float:
         raise ValueError("Unsupported calculation")
 
     return visit(tree)
+
+
+for _key in list(BUILTIN):
+    BUILTIN.setdefault(normalize(_key), BUILTIN[_key])
 
 
 class Limbo:
@@ -6152,34 +6165,37 @@ class Limbo:
         return None
 
     def crisis_reply(self) -> str | None:
-        # Conservative phrase check; this is not a diagnosis.
-        patterns = (
-            r"\bi want to die\b", r"\bi want to kill myself\b",
-            r"\bi might hurt myself\b", r"\bi am thinking about suicide\b",
-            r"\bi do not want to live\b",
-        )
-        raw = getattr(self, "_current_raw", "").lower().replace("’", "'")
-        if any(re.search(pattern, raw) for pattern in patterns):
+        # Phrase check only; this is not a diagnosis.
+        msg = normalize(getattr(self, "_current_raw", ""))
+        slang = {"wanna": "want to", "gonna": "going to", "u": "you"}
+        loose = " ".join(slang.get(w, w) for w in msg.split())
+        if any(re.search(p, t) for p in CRISIS_PATTERNS for t in (msg, loose)):
             return (
                 "I'm really sorry you're dealing with this. I can't assess your safety, "
                 "but I want you to get support from a real person now. Please tell a "
                 "trusted adult or someone nearby exactly what you told me, and stay "
                 "with them. If you may be in immediate danger, contact local emergency "
-                "services or go to the nearest emergency department. You deserve help "
+                "services or go to the nearest emergency department. findahelpline.com "
+                "lists free helplines in many countries. You deserve help "
                 "and don't have to handle this alone."
             )
         return None
 
     def calculate(self, raw: str) -> str | None:
-        text = raw.lower().replace(",", "")
-        percent = re.search(r"(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)", text)
+        text = raw.strip().lower().replace(",", "")
+        text = re.sub(r"^(?:what is|what's|whats|how much is|calculate|compute|solve)\s+", "", text)
+        text = re.sub(r"[\s=?.!]+$", "", text)
+        if text == "24/7" or re.fullmatch(r"\d+(?:-\d+){2,}|\d+(?:/\d+){2,}", text):
+            return None
+        percent = re.fullmatch(r"(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)", text)
         if percent:
             result = float(percent.group(1)) * float(percent.group(2)) / 100
             return f"{percent.group(1)}% of {percent.group(2)} is {self.format_number(result)}."
-        match = re.search(r"(?:what is\s+|calculate\s+)?(-?\d+(?:\.\d+)?\s*(?:\+|-|\*|x|times|/|divided by|%|\*\*)\s*-?\d+(?:\.\d+)?)", text)
-        if not match:
+        number = r"-?\d+(?:\.\d+)?"
+        operator = r"(?:\*\*|\+|-|\*|x|times|/|divided by|%)"
+        if not re.fullmatch(rf"{number}(?:\s*{operator}\s*{number})+", text):
             return None
-        expression = match.group(1)
+        expression = text
         expression = re.sub(r"\btimes\b|\bx\b", "*", expression)
         expression = re.sub(r"\bdivided by\b", "/", expression)
         try:
