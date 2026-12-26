@@ -13,3 +13,19 @@ section{border:1px solid #2b2935;border-radius:18px;background:#0d0c12;padding:4
 a.privacy{color:#4da3ff;text-decoration:underline;padding:8px}
 .policy{max-width:640px;margin:auto;padding:24px 18px}.policy h1{font-size:24px}.policy h2{margin:20px 0 4px}.policy ul{padding-left:20px}.policy a{color:#4da3ff}
 [hidden]{display:none!important}
+
+/* Look and feel */
+.btn,button{min-height:44px;font-weight:600;transition:transform .15s,box-shadow .15s,border-color .15s}
+.btn:hover,button:hover{transform:translateY(-1px)}.btn:active,button:active{transform:scale(.97)}
+.btn.go,button.go{background:linear-gradient(135deg,#8b52d8,#6a35ad);box-shadow:0 6px 20px #7b45c455}
+.center>.btn{width:min(320px,100%);text-align:center}
+.logo{filter:drop-shadow(0 0 32px #7b45c455)}
+.card{background:#0d0c12e6;box-shadow:0 18px 50px #0009,0 0 0 1px #7b45c422}
+.card input{min-height:48px}input:focus{border-color:#7b45c4}
+.adminbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:12px;border:1px solid #7b45c466;border-radius:999px;background:#0d0c12}
+.adminbar a,.adminbar button{font:inherit;font-weight:600;padding:8px 18px;min-height:40px;border-radius:999px;border:1px solid #2b2935;background:#16151c;color:#e8e6ee;text-decoration:none}
+.adminbar a{background:#7b45c4;border-color:#7b45c4;color:#fff}
+section{box-shadow:0 10px 30px #0007}section h2{color:#b794f0}
+.row{flex-wrap:wrap}.row span{min-width:200px!important}
+.policy h2{color:#b794f0}
+.top{margin-bottom:14px;gap:8px}.top img{width:52px}.top h1{font-size:16px}.top .btn,.top button{padding:6px 12px;font-size:14px}.row span{min-width:150px!important}

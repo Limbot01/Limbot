@@ -35,8 +35,21 @@ header button{white-space:nowrap;padding:8px 11px}header h1{overflow:hidden;whit
 #tour[open]{display:flex;flex-direction:column;gap:10px}#tour::backdrop{background:#000c}#tour h2{margin:0;font-size:18px}
 #tourText{overflow-y:auto;min-height:0;flex:1;padding:0 10px;border:1px solid var(--line);border-radius:14px}#tourText h1{font-size:18px;letter-spacing:normal;font-style:normal}#tourText h2{font-size:15px;margin:14px 0 4px}#tourText a{color:#4da3ff}#tourText ul{padding-left:18px}
 #tourBtn:disabled{opacity:.5;cursor:default}
+/* Look and feel */
+[hidden]{display:none!important}
+body{background:radial-gradient(circle at 50% 0,#1d1035,#000 55%) #000}
+header{background:#0d0c12cc}
+.adminbar{display:flex;justify-content:flex-end;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.adminbar a,.adminbar button{font:inherit;font-size:14px;padding:6px 16px;border-radius:999px;border:1px solid var(--p);background:var(--soft);color:var(--fg);text-decoration:none}
+.adminbar a{background:var(--p);color:#fff}
+.m{box-shadow:0 4px 14px #0006}.me{background:linear-gradient(135deg,#8b52d8,#6a35ad)}
+#chips button{padding:10px 16px;border-color:#7b45c488}
+#hero img{filter:drop-shadow(0 0 28px #7b45c455)}
+#cf{border-top:1px solid var(--line);background:#0d0c12cc}
+#cf input,#cf button{min-height:46px}
 </style></head><body>
 <header><a href="index.html"><img src="mark.png" alt="Limbot home"></a><h1>LIMBOT</h1><button id="voiceBtn" aria-pressed="false">Sound off</button><button id="teachBtn">Teach</button><button id="listBtn">Lessons</button></header>
+<nav id="adminBar" class="adminbar" hidden><a href="admin.html">Admin panel</a><button type="button" id="logout">Log out</button></nav>
 <div class="panel" id="teach">
 <form id="tf"><input id="q" placeholder="When someone says..." maxlength="120" required><textarea id="a" rows="5" placeholder="Limbo answers... (put --- on its own line between answers)" maxlength="500000" spellcheck="false" required></textarea><button class="go">Teach him</button></form>
 <small id="note">Connecting to shared lessons...</small></div>
@@ -144,6 +157,7 @@ function rating(v,r){const d=document.createElement("div");d.className="rate";co
 function send(v){v=v.trim();if(!v)return;add(v,true);const c=command(v),r=c||reply(v);add(r);say(r);
  if(r.startsWith("I don't know that"))$("q").value=v.slice(0,120);
  if(!c&&!r.startsWith("I'm really sorry you're"))rating(v,r)}
+$("logout").onclick=async()=>{try{await supabase.createClient(SUPABASE_URL,SUPABASE_KEY).auth.signOut();sessionStorage.removeItem("limbotName")}catch(e){}location.reload()};
 $("cf").onsubmit=e=>{e.preventDefault();const v=$("msg").value;$("msg").value="";send(v)};
 $("chips").onclick=e=>{if(e.target.tagName==="BUTTON")send(e.target.textContent)};
 $("voiceBtn").onclick=()=>{if(!window.speechSynthesis){$("status").textContent="This browser can't speak replies.";return}sound=!sound;speechSynthesis.cancel();$("voiceBtn").textContent=sound?"Sound on":"Sound off";$("voiceBtn").classList.toggle("on",sound);$("voiceBtn").setAttribute("aria-pressed",sound);say("Sound on.")};
@@ -166,7 +180,7 @@ $("tf").onsubmit=async e=>{e.preventDefault();const q=$("q").value.trim(),list=[
 draw();
 async function greet(){let name="",admin=false;try{name=sessionStorage.getItem("limbotName")||""}catch(e){}
  try{const c=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);admin=!!(await c.rpc("is_admin")).data}catch(e){}
- boss=admin;
+ boss=admin;$("adminBar").hidden=!admin;
  add(admin?"Hello Admin! Good to see you, boss.":name?`Hello, ${name}! I'm Limbo. What's up?`:"Hello, User! I'm Limbo. What's up?")}
 fetch("knowledge.json").then(r=>r.json()).then(j=>{base=j;greet()}).catch(()=>add("My lessons didn't load. Refresh the page."));
 (async()=>{try{if(!SUPABASE_URL.startsWith("http"))throw 0;db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);

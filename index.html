@@ -4,7 +4,15 @@
 <main class="center">
 <img class="logo" src="logo.png" alt="Limbot">
 <p>A sassy little chatbot that learns what you teach him.</p>
-<a class="btn go" href="chat.html">Chat</a>
+<a class="btn go" href="chat.html" onclick="try{localStorage.removeItem('limbotTutorial')}catch(e){}">Chat</a>
 <a class="btn" href="login.html">Log in</a>
 <a class="privacy" href="privacy.html">Privacy Policy</a>
-</main></body></html>
+<nav id="adminBar" class="adminbar" hidden><a href="admin.html">Admin panel</a><button type="button" id="logout">Log out</button></nav>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+(async()=>{try{if((await supabase.createClient(SUPABASE_URL,SUPABASE_KEY).rpc("is_admin")).data)$("adminBar").hidden=false}catch(e){}})();
+$("logout").onclick=async()=>{try{await supabase.createClient(SUPABASE_URL,SUPABASE_KEY).auth.signOut();sessionStorage.removeItem("limbotName")}catch(e){}location.reload()};
+</script></body></html>
