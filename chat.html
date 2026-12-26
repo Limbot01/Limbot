@@ -137,7 +137,10 @@ function meaning(msg){const d=loose(msg).match(/^(?:define|what does (.+) mean|m
  if(w.includes(" ")||w.length<5)return null;
  const near=Object.keys(base).filter(k=>k.startsWith("define ")&&dist(w,k.slice(7))===1);return near.length===1?near[0]:null}
 function sum(raw){const num="-?\\d+(?:\\.\\d+)?",op="(\\+|-|\\*|x|times|\\/|divided by)";
- const q=raw.trim().toLowerCase().replace(/,/g,"").replace(/^(?:(?:limbo|limbot) )?(?:what is|what's|whats|how much is|calculate|compute|solve)\s+/,"").replace(/[\s=?.!]+$/,"").replace(/×/g,"*").replace(/÷/g,"/").replace(/\bplus\b/g,"+").replace(/\bminus\b/g,"-").replace(/\bmultiplied by\b/g,"*").replace(/\((-\d+(?:\.\d+)?)\)\s*squared\b/g,"$1*$1").replace(/\((-\d+(?:\.\d+)?)\)\s*cubed\b/g,"$1*$1*$1").replace(/(\d+(?:\.\d+)?)\s*squared\b/g,"$1*$1").replace(/(\d+(?:\.\d+)?)\s*cubed\b/g,"$1*$1*$1");
+ const q=raw.trim().toLowerCase().replace(/(\d),(?=\d{3}(?!\d))/g,"$1").replace(/^(?:(?:limbo|limbot) )?(?:what is|what's|whats|how much is|calculate|compute|solve)\s+/,"").replace(/[\s=?.!]+$/,"").replace(/×/g,"*").replace(/÷/g,"/").replace(/\bplus\b/g,"+").replace(/\bminus\b/g,"-").replace(/\bmultiplied by\b/g,"*").replace(/\((-\d+(?:\.\d+)?)\)\s*squared\b/g,"$1*$1").replace(/\((-\d+(?:\.\d+)?)\)\s*cubed\b/g,"$1*$1*$1").replace(/(\d+(?:\.\d+)?)\s*squared\b/g,"$1*$1").replace(/(\d+(?:\.\d+)?)\s*cubed\b/g,"$1*$1*$1");
+ if(/^[\d\s.+*\/()^-]*\d,\d[\d\s.,+*\/()^-]*[+*\/^-]\s*\d+$|^\d[\d\s.]*[+*\/^-]\s*\d+,\d+$/.test(q))return"Use a dot for decimals, like 1.5 + 2.";
+ const more=q.match(/^(\d+(?:\.\d+)?)\s*([+-])\s*(\d+(?:\.\d+)?)\s*(?:%|percent)$/);if(more)return"The answer is "+(+(more[1]*(1+(more[2]==="-"?-1:1)*more[3]/100)).toFixed(8));
+ if(/^(?:the )?(?:square root of|sqrt)\s*-\s*\d+(?:\.\d+)?$/.test(q))return"I can't calculate that.";
  const one=q.match(/^(?:the )?(square root of|sqrt|half of)\s*(\d+(?:\.\d+)?)$/);if(one)return"The answer is "+(+(one[1]==="half of"?one[2]/2:Math.sqrt(one[2])).toFixed(8));
  const pw=q.match(/^(\d+(?:\.\d+)?)\s*\^\s*(\d{1,2})$/);if(pw){const v=(+pw[1])**(+pw[2]);return isFinite(v)?"The answer is "+(+v.toFixed(8)):"I can't calculate that."}
  const off=q.match(/^(\d+(?:\.\d+)?)\s*(?:%|percent)\s*off(?: of)?\s*(\d+(?:\.\d+)?)$/);if(off&&off[1]<=100)return"The answer is "+(+(off[2]*(1-off[1]/100)).toFixed(8));
