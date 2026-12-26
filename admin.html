@@ -11,7 +11,7 @@
 <section><h2>Bad replies (👎)</h2><div id="bad"></div></section>
 <section><h2>Approved</h2><div id="approved"></div></section>
 </div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id);let db,rows=[];
@@ -21,9 +21,10 @@ function row(text,buttons){const r=document.createElement("div");r.className="ro
  for(const [name,fn] of buttons){const b=document.createElement("button");b.textContent=name;b.onclick=async()=>{if((name==="Delete"||name==="Clear")&&!confirm(name+" this? It can't be undone."))return;const {error}=await fn();if(error)$("msg").textContent=error.message;else load()};r.append(b)}return r}
 async function load(){try{rows=await all("lessons");const bad=(await all("ratings")).filter(x=>!x.good);
  const del=(t,id)=>["Delete",()=>db.from(t).delete().eq("id",id)];
- $("pending").replaceChildren(...rows.filter(x=>!x.approved).map(x=>row(x.q+" → "+x.a,[["Approve",()=>db.from("lessons").update({approved:true}).eq("id",x.id)],del("lessons",x.id)])));
- $("approved").replaceChildren(...rows.filter(x=>x.approved).map(x=>row(x.q+" → "+x.a,[del("lessons",x.id)])));
- $("bad").replaceChildren(...bad.map(x=>row(x.q+" → "+x.reply,[["Clear",()=>db.from("ratings").delete().eq("id",x.id)]])))}
+ const fill=(id,list)=>{$(id).replaceChildren(...(list.length?list:[row("Nothing here yet.",[])]));const h=$(id).previousElementSibling;h.textContent=h.textContent.replace(/ \(\d+\)$/,"")+" ("+list.length+")"};
+ fill("pending",...rows.filter(x=>!x.approved).map(x=>row(x.q+" → "+x.a,[["Approve",()=>db.from("lessons").update({approved:true}).eq("id",x.id)],del("lessons",x.id)])));
+ fill("approved",rows.filter(x=>x.approved).map(x=>row(x.q+" → "+x.a,[del("lessons",x.id)])));
+ fill("bad",bad.map(x=>row(x.q+" → "+x.reply,[["Clear",()=>db.from("ratings").delete().eq("id",x.id)]])))}
  catch(e){$("msg").textContent=e.message}}
 $("out").onclick=async()=>{if(db)await db.auth.signOut();location.href="index.html"};
 (async()=>{if(!db){$("msg").textContent="Fill in config.js first.";return}

@@ -68,9 +68,9 @@ header{background:#0d0c12cc}
 </div>
 <button class="go" id="tourBtn" disabled>Please read (10)</button>
 </dialog>
-<form id="cf"><button type="button" id="mic" hidden>🎤</button><input id="msg" placeholder="Message Limbo" autocomplete="off" maxlength="300"><button class="go">Send</button></form>
+<form id="cf"><button type="button" id="mic" hidden>🎤</button><input id="msg" placeholder="Message Limbo" autocomplete="off" maxlength="1000"><button class="go">Send</button></form>
 <p class="disclaimer"><span aria-hidden="true">✦</span> Limbo can make mistakes <span aria-hidden="true">✦</span></p>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -84,7 +84,9 @@ function tidy(j){const o=Object.create(null);for(const [q,a] of Object.entries(j
 const last=new Map();
 const pick=(a,key)=>{const u=[...new Set(a)],o=u.length>1?u.filter(x=>x!==last.get(key)):u,r=o[Math.floor(Math.random()*o.length)];last.set(key,r);return r};
 function add(text,me){const d=document.createElement("div");d.className="m"+(me?" me":"");if(me)d.textContent=text;else d.append(...text.split(/(https:\/\/[a-z-]+\.wikipedia\.org\/\S+)/).map((part,i)=>{if(!(i%2))return part;const a=document.createElement("a");a.href=a.textContent=part;a.target="_blank";a.rel="noopener noreferrer";return a}));$("log").append(d);if(me&&$("hero"))$("hero").remove();$("log").scrollTop=$("log").scrollHeight}
-function taught(){const o=Object.create(null);for(const d of docs){const k=norm(d.q);if(k&&d.a)(o[k]=o[k]||[]).push(d.a)}return o}
+// Rebuilt only when lessons change, so a big lesson list does not slow every message.
+let cache=null,cacheDocs=null,cacheSize=-1;
+function taught(){if(cacheDocs===docs&&cacheSize===docs.length)return cache;const o=Object.create(null);for(const d of docs){const k=norm(d.q);if(k&&d.a)(o[k]=o[k]||[]).push(d.a)}cacheDocs=docs;cacheSize=docs.length;cache=o;return o}
 function match(msg,o){if(own(o,msg))return msg;const p=` ${msg} `,keys=Object.keys(o),words=msg.split(" ");
  const ph=keys.filter(k=>k.includes(" ")&&p.includes(` ${k} `));if(ph.length)return ph.sort((a,b)=>b.length-a.length)[0];
  const rest=words.filter(w=>!["limbo","limbot","bro","there","pls","please"].includes(w));
@@ -131,14 +133,16 @@ function smart(msg,o){if(!own(o,msg)&&GREET.includes(trim(msg)))msg="hello";cons
  return null}
 function meaning(msg){const d=loose(msg).match(/^(?:define|what does (.+) mean|meaning of|what is(?: an?)?|what are)(?: (.+))?$/);if(!d)return null;
  const w=d[1]||d[2];if(!w)return null;if(own(base,"define "+w))return"define "+w;
+ if(own(base,w))return null;
  if(w.includes(" ")||w.length<5)return null;
  const near=Object.keys(base).filter(k=>k.startsWith("define ")&&dist(w,k.slice(7))===1);return near.length===1?near[0]:null}
 function sum(raw){const num="-?\\d+(?:\\.\\d+)?",op="(\\+|-|\\*|x|times|\\/|divided by)";
  const q=raw.trim().toLowerCase().replace(/,/g,"").replace(/^(?:(?:limbo|limbot) )?(?:what is|what's|whats|how much is|calculate|compute|solve)\s+/,"").replace(/[\s=?.!]+$/,"").replace(/×/g,"*").replace(/÷/g,"/").replace(/\bplus\b/g,"+").replace(/\bminus\b/g,"-").replace(/\bmultiplied by\b/g,"*").replace(/\((-\d+(?:\.\d+)?)\)\s*squared\b/g,"$1*$1").replace(/\((-\d+(?:\.\d+)?)\)\s*cubed\b/g,"$1*$1*$1").replace(/(\d+(?:\.\d+)?)\s*squared\b/g,"$1*$1").replace(/(\d+(?:\.\d+)?)\s*cubed\b/g,"$1*$1*$1");
  const one=q.match(/^(?:the )?(square root of|sqrt|half of)\s*(\d+(?:\.\d+)?)$/);if(one)return"The answer is "+(+(one[1]==="half of"?one[2]/2:Math.sqrt(one[2])).toFixed(8));
  const pw=q.match(/^(\d+(?:\.\d+)?)\s*\^\s*(\d{1,2})$/);if(pw){const v=(+pw[1])**(+pw[2]);return isFinite(v)?"The answer is "+(+v.toFixed(8)):"I can't calculate that."}
+ const off=q.match(/^(\d+(?:\.\d+)?)\s*(?:%|percent)\s*off(?: of)?\s*(\d+(?:\.\d+)?)$/);if(off&&off[1]<=100)return"The answer is "+(+(off[2]*(1-off[1]/100)).toFixed(8));
  const pc=q.match(/^(\d+(?:\.\d+)?)\s*(?:%|percent)\s*of\s*(\d+(?:\.\d+)?)$/);if(pc)return"The answer is "+(+(pc[1]*pc[2]/100).toFixed(8));
- if(q==="24/7"||/^\d+(?:-\d+){2,}$|^\d+(?:\/\d+){2,}$/.test(q))return null;
+ if(q==="24/7"||!/^\s*(?:(?:limbo|limbot) )?(?:calculate|compute|solve)\b/i.test(raw)&&/^\d+(?:-\d+){2,}$|^\d+(?:\/\d+){2,}$/.test(q))return null;
  if(q.includes("(")){let e=q.replace(/([\d)])\s*(?=\()/g,"$1*").replace(/\)\s*(?=\d)/g,")*"),bad=false;while(/\([^()]*\)/.test(e))e=e.replace(/\(([^()]*)\)/,(_,x)=>{x=x.trim();if(/^-?\d+(?:\.\d+)?$/.test(x))return x;const v=sum(x);if(v===null||!v.startsWith("The answer is "))bad=true;return bad?"?":v.slice(14)});
   return bad||/[()]/.test(e)&&!/^-?\d+(?:\.\d+)?$/.test(e)?null:/^-?\d+(?:\.\d+)?$/.test(e)?"The answer is "+e:sum(e)}
  const m=q.match(new RegExp("^"+num+"(?:\\s*"+op+"\\s*"+num+")+$","i"));if(!m)return null;
@@ -211,11 +215,12 @@ async function extras(raw){const msg=norm(raw).replace(/^(limbo|limbot) /,""),te
   const left=Math.round((d-today)/864e5);return left?`${left} day${left===1?"":"s"} to go!`:"It's today!"}
  const rand=n=>Math.floor(Math.random()*n);
  if(/^(flip|toss) (a )?coin$/.test(msg))return rand(2)?"Heads!":"Tails!";
+ if(m=msg.match(/^roll ([2-9]|10) dice$/)){const d=Array.from({length:+m[1]},()=>rand(6)+1);return`You rolled ${d.join(", ")}. Total: ${d.reduce((a,b)=>a+b)}.`}
  if(/^roll (a |the )?(dice|die)$/.test(msg))return`You rolled a ${rand(6)+1}.`;
  if(m=text.match(/^(?:(?:pick|choose|give me) (?:a )?(?:random )?number|random number)\s+(?:between|from)\s+(\d{1,9})\s+(?:and|to)\s+(\d{1,9})$/i)){const lo=Math.min(+m[1],+m[2]),hi=Math.max(+m[1],+m[2]);return`I pick ${lo+rand(hi-lo+1)}.`}
- if(/^(what (day|date) is tomorrow|what is the (day|date) tomorrow)$/.test(msg)){const d=new Date();d.setDate(d.getDate()+1);return"Tomorrow is "+d.toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+"."}
- if(/^(what (day|date) was yesterday|what was the (day|date) yesterday)$/.test(msg)){const d=new Date();d.setDate(d.getDate()-1);return"Yesterday was "+d.toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+"."}
- if(m=text.match(/^(?:choose|pick)(?: between)?\s+(.+?)\s+or\s+(.+)$/i))return`I pick ${m[1+rand(2)]}.`;
+ if(/^(what (day|date) (is|will it be) tomorrow|what is the (day|date) tomorrow)$/.test(msg)){const d=new Date();d.setDate(d.getDate()+1);return"Tomorrow is "+d.toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+"."}
+ if(/^(what (day|date) (was|is) yesterday|what (was|is) the (day|date) yesterday)$/.test(msg)){const d=new Date();d.setDate(d.getDate()-1);return"Yesterday was "+d.toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+"."}
+ if(m=text.match(/^(?:choose|pick)(?: between)?\s+(.+?)\s+or\s+(.+)$/i)){const c=[...m[1].split(/\s*,\s*/),m[2]].filter(Boolean);return`I pick ${c[rand(c.length)]}.`}
  try{
   const say=text.match(/^how (?:do|can) (?:you|i) say ["“]?(.+?)["”]? in ([a-z]+)$/i),ask=say?`translate ${say[1]} to ${say[2]}`:text;
   if(m=text.match(/\bweather\s+(?:in|at|for)\s+(.+?)(?:\s+(?:today|now|tonight|tomorrow))?$/i)||text.match(/^weather\s+(?!in\b|at\b|for\b|is\b|was\b|today\b|tomorrow\b|forecast\b|report\b|like\b)(.+?)(?:\s+(?:today|now|tonight|tomorrow))?$/i)){
@@ -260,7 +265,7 @@ function play(raw){const msg=norm(raw).replace(/^(limbo|limbot) /,""),rand=n=>Ma
  if(/^(tell me a riddle|give me a riddle|another riddle|riddle)$/.test(msg))return ask();
  if(/^(another|another one|one more|more|again)$/.test(msg)&&again){
   if(again==="riddle")return ask();
-  if(again==="joke")return extras("another joke");
+  if(again==="joke")return extras("another joke").then(r=>r||reply("tell me a joke"));
   return reply("fun fact")}
  if(/^(tell me a joke|joke|another joke)$/.test(msg))again="joke";
  if(/^(fun fact|tell me a fact|another fact)$/.test(msg)){again="fact";return null}
@@ -276,7 +281,17 @@ function play(raw){const msg=norm(raw).replace(/^(limbo|limbot) /,""),rand=n=>Ma
   if(/^(give up|i give up|what is the answer|answer|idk|i do not know)$/.test(msg)){riddle=null;return`The answer is: ${word}.`}
   if(!own(base,msg)&&(/^(a |an |is it )/.test(msg)||!msg.includes(" ")))return"Not quite. Guess again, or say give up."}
  return null}
-async function send(v){v=v.trim();if(!v)return;add(v,true);const wait=document.createElement("div");wait.className="m";wait.textContent="…";$("log").append(wait);await ready;let c,r;try{c=command(v);r=c;if(!r){const n=norm(v),safe=!crisis(n)&&!crisis(loose(n))&&!own(taught(),n);r=(safe&&(await play(v)||await extras(v)))||reply(v)}if(r===STUMPED)r=await lookup(v)||r}catch(e){r="Something went wrong on my side. Try saying that another way."}wait.remove();if(!c)said=r;add(r);say(r);
+// One question in, one answer out.
+async function one(v){const n=norm(v),safe=!crisis(n)&&!crisis(loose(n))&&!own(taught(),n);let r=(safe&&(await play(v)||await extras(v)))||reply(v);if(r===STUMPED)r=await lookup(v)||r;return r}
+// Several questions in one message: answer each in order. Crisis messages and saved lessons are never split.
+async function many(v){const n=norm(v);if(riddle||secret||crisis(n)||crisis(loose(n))||own(base,n)||own(taught(),n))return null;
+ const list=/^\s*1[.)]\s/.test(v)?v.replace(/\s+(?=\d{1,2}[.)]\s)/g,"\n"):v;
+ const parts=list.split(/\n+|;\s*|(?<=\?)\s+|(?:,\s*|\s+)(?:and\s+)?(?=(?:what is|what's|who is|how many|how much)\b)|\s+and\s+(?=(?:what|who|how|when|where)\b)/i).map(x=>x.replace(/^\s*\d{1,2}[.)](?:\s+|$)/,"").replace(/[\s,]+(and)?$/i,"").trim()).filter(x=>norm(x));
+ if(parts.length<2)return null;
+ const out=[];for(const [i,p] of parts.slice(0,10).entries())out.push(`${i+1}. ${await one(p)}`);
+ if(parts.length>10)out.push("I answer up to 10 at a time. Send me the rest next.");
+ return out.join("\n\n")}
+async function send(v){v=v.trim().slice(0,1000);if(!v)return;add(v,true);const wait=document.createElement("div");wait.className="m";wait.textContent="…";$("log").append(wait);await ready;let c,r;try{c=command(v);r=c;if(!r)r=await many(v)||await one(v)}catch(e){r="Something went wrong on my side. Try saying that another way."}wait.remove();if(!c)said=r;add(r);say(r);
  if(r===STUMPED)$("q").value=v.slice(0,120);
  if(!c&&!r.startsWith("I'm really sorry you're"))rating(v,r)}
 $("logout").onclick=async()=>{try{await supabase.createClient(SUPABASE_URL,SUPABASE_KEY).auth.signOut();sessionStorage.removeItem("limbotName")}catch(e){}location.reload()};
