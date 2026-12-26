@@ -49,6 +49,7 @@ header{background:#0d0c12cc}
 #cf input,#cf button{min-height:46px}
 .disclaimer{margin:0;padding:0 12px 8px;text-align:center;font-size:12px;letter-spacing:.08em;color:var(--mut);background:#0d0c12cc}
 .disclaimer span{color:var(--pl);margin:0 6px}
+.m a{color:#4da3ff}
 </style></head><body>
 <header><a href="index.html"><img src="mark.png" alt="Limbot home"></a><h1>LIMBOT</h1><button id="voiceBtn" aria-pressed="false">Sound off</button><button id="teachBtn">Teach</button><button id="listBtn">Lessons</button></header>
 <nav id="adminBar" class="adminbar" hidden><a href="admin.html">Admin panel</a><button type="button" id="logout">Log out</button></nav>
@@ -56,7 +57,7 @@ header{background:#0d0c12cc}
 <form id="tf"><input id="q" placeholder="When someone says..." maxlength="120" required><textarea id="a" rows="5" placeholder="Limbo answers... (put --- on its own line between answers)" maxlength="500000" spellcheck="false" required></textarea><button class="go">Teach him</button></form>
 <small id="note">Connecting to shared lessons...</small></div>
 <div class="panel" id="list"><div id="rows"></div></div>
-<div id="log" aria-live="polite"><div id="hero"><img src="logo.png" alt="Limbot"><div id="chips"><button>Tell me a joke</button><button>Roast me</button><button>Define computer</button><button>What can you do</button></div></div></div>
+<div id="log" aria-live="polite"><div id="hero"><img src="logo.png" alt="Limbot"><div id="chips"><button>Tell me a joke</button><button>Roast me</button><button>Define computer</button><button>Play a game</button><button>What can you do</button></div></div></div>
 <small id="status" role="status"></small>
 <dialog id="tour" aria-labelledby="tourTitle">
 <h2 id="tourTitle">Welcome to Limbot</h2>
@@ -77,10 +78,12 @@ let base={},docs=[],db=null;
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const CON={"what's":"what is",whats:"what is","how's":"how is",hows:"how is","who's":"who is","i'm":"i am",im:"i am","you're":"you are",youre:"you are","it's":"it is",dont:"do not","don't":"do not","can't":"cannot",cant:"cannot","didn't":"did not","doesn't":"does not"};
 function norm(t){t=t.normalize("NFC").toLowerCase().trim().replace(/’/g,"'");for(const [o,n] of Object.entries(CON))t=t.replace(new RegExp("\\b"+o+"\\b","g"),n);return (t.match(/[\p{L}\p{M}\p{N}']+/gu)||[]).join(" ")}
+// Built-in keys are cleaned the same way as messages, so "im sad" and "i am sad" are one entry.
+function tidy(j){const o=Object.create(null);for(const [q,a] of Object.entries(j)){const k=norm(q);if(k)o[k]=(o[k]||[]).concat(a)}return o}
 // Random reply that is never the same as the last one for that question.
 const last=new Map();
 const pick=(a,key)=>{const u=[...new Set(a)],o=u.length>1?u.filter(x=>x!==last.get(key)):u,r=o[Math.floor(Math.random()*o.length)];last.set(key,r);return r};
-function add(text,me){const d=document.createElement("div");d.className="m"+(me?" me":"");d.textContent=text;$("log").append(d);if(me&&$("hero"))$("hero").remove();$("log").scrollTop=$("log").scrollHeight}
+function add(text,me){const d=document.createElement("div");d.className="m"+(me?" me":"");if(me)d.textContent=text;else d.append(...text.split(/(https:\/\/[a-z-]+\.wikipedia\.org\/\S+)/).map((part,i)=>{if(!(i%2))return part;const a=document.createElement("a");a.href=a.textContent=part;a.target="_blank";a.rel="noopener noreferrer";return a}));$("log").append(d);if(me&&$("hero"))$("hero").remove();$("log").scrollTop=$("log").scrollHeight}
 function taught(){const o=Object.create(null);for(const d of docs){const k=norm(d.q);if(k&&d.a)(o[k]=o[k]||[]).push(d.a)}return o}
 function match(msg,o){if(own(o,msg))return msg;const p=` ${msg} `,keys=Object.keys(o),words=msg.split(" ");
  const ph=keys.filter(k=>k.includes(" ")&&p.includes(` ${k} `));if(ph.length)return ph.sort((a,b)=>b.length-a.length)[0];
@@ -88,8 +91,20 @@ function match(msg,o){if(own(o,msg))return msg;const p=` ${msg} `,keys=Object.ke
  if(rest.length===1&&own(o,rest[0]))return rest[0];return null}
 const CRISIS=/\b((want|wanna|going|gonna) (to )?(die|end it all)|(kill|killing|hurt|hurting|harm|harming|cut|cutting) myself|(end|ending|take|taking) my (own )?life|(i am|i feel|feeling) suicidal|(thinking (about|of)|commit|committing) suicide|(do not|dont) (want|wanna) (to )?(live|be alive)|better off without me|no reason to live|gusto ko (na|nang) mamatay|magpapakamatay)\b/;
 // Extra phrases, including common typos and other languages. Matched anywhere in the message.
-const CRISIS_MORE=/\bkms\b|\bkys\b|\b(i am|i feel|feeling|im) (so |very |really )?suicidal|\bi (wnat|wan|want) to (die|disappear)\b|\b(do not|dont) (want|wanna|want to) (to )?(be here|exist|wake up)|ayoko (na|nang) (mabuhay|magising)|gusto ko (na )?(mawala|maglaho)|quiero (morir|suicidarme|matarme)|no quiero vivir|je veux mourir|ich will sterben|quero morrer|voglio morire|saya (ingin|mau) mati|aku (ingin|mau) mati|tôi muốn chết|死にたい|消えたい|自殺したい|죽고 ?싶|자살하고 ?싶|想死|不想活|أريد أن أموت|хочу умереть|не хочу жить|मरना चाहता|मरना चाहती|อยากตาย/u;
-const crisis=m=>CRISIS.test(m)||CRISIS_MORE.test(m);
+const CRISIS_MORE=/\bkms\b|\bkys\b|\b(i am|i feel|feeling|im) (so |very |really )?suicidal|\bi (wnat|wan|want) to (die|disappear)\b|\b(do not|dont) (want|wanna|want to) (to )?(be here|exist|wake up)|ayoko (na|nang) (mabuhay|magising)|gusto ko (na )?(mawala|maglaho)(?! (ang|ung|yung|itong))|quiero (morir|suicidarme|matarme)|no quiero vivir|je veux mourir|ich will sterben|quero morrer|voglio morire|saya (ingin|mau) mati|aku (ingin|mau) mati|tôi muốn chết|死にたい|消えたい|自殺したい|죽고 ?싶|자살하고 ?싶|想死|不想活|أريد أن أموت|хочу умереть|не хочу жить|मरना चाहता|मरना चाहती|อยากตาย|\bi (?:want to|wanna|am going to|going to|gonna) (?:end it|end myself|end this pain|jump off)\b|\bi (?:should|might as well) (?:just )?die\b|\bi wish i (?:was|were) (?:dead|never born)\b|\blife is (?:not|no longer) worth (?:it|living)\b|\b(?:i )?(?:cannot|cant) (?:go on|take it) ?any ?more\b|\bi (?:want|wanna|wnat) 2 die\b|^ayoko na$/u;
+// More ways of saying it, in English and Tagalog. Kept as a list so new ones are easy to add.
+const CRISIS_EXTRA=[
+ /\b(gusto|nais|balak) (ko(ng)?|kong) (na |nang |ng )?(lang |nalang |na lang )?(mamatay|magpakamatay|magpakamatayan)\b/,
+ /\bgusto ko(ng)? (na |nang )?(lang |nalang |na lang )?(mawala|maglaho)(?! (ang|ung|yung|itong))\b/,
+ /\b(magpakamatay|magpapatiwakal|magpatiwakal)\b|\bsuicidal (ako|na ako)\b|\bsana (mamatay|patay) na (ako|lang ako)\b|\bmamatay na sana ako\b/,
+ /\b(ayaw|ayoko) (ko )?(na|nang) (mabuhay|magising)\b/,
+ /\b(wana|wanna|want|wnat|want to|going to|gonna) ?(to )?(diee*|die|be dead|disappear|hang myself|overdose|suicide)\b(?! (laughing|of laughter|my hair|from laughing))/,
+ /\bwanttodie\b|\bi (would|d) rather (die|be dead)\b|\bi'd rather (die|be dead)\b|\bfeel(ing)? like (dying|i want to die)\b/,
+ /\b(i|i have|i've) (been )?(cutting|cutting again|self harming|harming myself|hurting myself)$/,
+ /^(suicide|suicidal|self harm|self-harm|overdose)$|\b(i|ako) .{0,12}\b(self harm)\b|\bending it all\b|\b(hang|hanging) myself\b/,
+ /\bi (took|swallowed|drank) (all|too many|a lot of) (of )?(my |the )?(pills|meds|medicine|tablets)\b/,
+ /\bi (cannot|cant) do this any ?more\b|\bi (am |'m )?(done with (my )?life)\b|\bi hate my life\b/];
+const crisis=m=>{m=m.replace(/\bdie (laughing|of laughter)\b/g,"");return CRISIS.test(m)||CRISIS_MORE.test(m)||CRISIS_EXTRA.some(r=>r.test(m))};
 // Smarter matching: slang, typos and "what is X" questions.
 const SLANG={u:"you",r:"are",ur:"your",wat:"what",wut:"what",wats:"what is",pls:"please",plz:"please",thx:"thanks",ty:"thank you",helo:"hello",gud:"good",abt:"about",luv:"love",kamusta:"kumusta",wanna:"want to",gonna:"going to"};
 const FILLER=["limbo","limbot","bro","there","pls","please","po","hey","so"];
@@ -104,7 +119,7 @@ function dist(a,b){const d=[...Array(a.length+1)].map((_,i)=>[i]);for(let j=1;j<
 function typos(a,b){const x=a.split(" "),y=b.split(" ");if(x.length!==y.length)return 99;let t=0;
  for(let i=0;i<x.length;i++){if(x[i]===y[i])continue;const n=dist(x[i],y[i]),len=Math.max(x[i].length,y[i].length);
   const swapped=len===3&&n===1&&[...x[i]].sort().join()===[...y[i]].sort().join();
-  if(n>(len<4?0:len<8?1:2)&&!swapped)return 99;t+=n}
+  if(n>(len<5?0:len<8?1:2)&&!swapped)return 99;t+=n}
  return t<=2?t:99}
 // Returns a key only when one is clearly the closest.
 function closest(m,keys){let best=null,low=99,tie=false;for(const k of keys){const n=typos(m,k);if(n<low){best=k;low=n;tie=false}else if(n===low)tie=true}return low<99&&!tie?best:null}
@@ -119,8 +134,13 @@ function meaning(msg){const d=loose(msg).match(/^(?:define|what does (.+) mean|m
  if(w.includes(" ")||w.length<5)return null;
  const near=Object.keys(base).filter(k=>k.startsWith("define ")&&dist(w,k.slice(7))===1);return near.length===1?near[0]:null}
 function sum(raw){const num="-?\\d+(?:\\.\\d+)?",op="(\\+|-|\\*|x|times|\\/|divided by)";
- const q=raw.trim().toLowerCase().replace(/,/g,"").replace(/^(?:(?:limbo|limbot) )?(?:what is|what's|whats|how much is|calculate|compute|solve)\s+/,"").replace(/[\s=?.!]+$/,"");
+ const q=raw.trim().toLowerCase().replace(/,/g,"").replace(/^(?:(?:limbo|limbot) )?(?:what is|what's|whats|how much is|calculate|compute|solve)\s+/,"").replace(/[\s=?.!]+$/,"").replace(/×/g,"*").replace(/÷/g,"/").replace(/\bplus\b/g,"+").replace(/\bminus\b/g,"-").replace(/\bmultiplied by\b/g,"*").replace(/\((-\d+(?:\.\d+)?)\)\s*squared\b/g,"$1*$1").replace(/\((-\d+(?:\.\d+)?)\)\s*cubed\b/g,"$1*$1*$1").replace(/(\d+(?:\.\d+)?)\s*squared\b/g,"$1*$1").replace(/(\d+(?:\.\d+)?)\s*cubed\b/g,"$1*$1*$1");
+ const one=q.match(/^(?:the )?(square root of|sqrt|half of)\s*(\d+(?:\.\d+)?)$/);if(one)return"The answer is "+(+(one[1]==="half of"?one[2]/2:Math.sqrt(one[2])).toFixed(8));
+ const pw=q.match(/^(\d+(?:\.\d+)?)\s*\^\s*(\d{1,2})$/);if(pw){const v=(+pw[1])**(+pw[2]);return isFinite(v)?"The answer is "+(+v.toFixed(8)):"I can't calculate that."}
+ const pc=q.match(/^(\d+(?:\.\d+)?)\s*(?:%|percent)\s*of\s*(\d+(?:\.\d+)?)$/);if(pc)return"The answer is "+(+(pc[1]*pc[2]/100).toFixed(8));
  if(q==="24/7"||/^\d+(?:-\d+){2,}$|^\d+(?:\/\d+){2,}$/.test(q))return null;
+ if(q.includes("(")){let e=q.replace(/([\d)])\s*(?=\()/g,"$1*").replace(/\)\s*(?=\d)/g,")*"),bad=false;while(/\([^()]*\)/.test(e))e=e.replace(/\(([^()]*)\)/,(_,x)=>{x=x.trim();if(/^-?\d+(?:\.\d+)?$/.test(x))return x;const v=sum(x);if(v===null||!v.startsWith("The answer is "))bad=true;return bad?"?":v.slice(14)});
+  return bad||/[()]/.test(e)&&!/^-?\d+(?:\.\d+)?$/.test(e)?null:/^-?\d+(?:\.\d+)?$/.test(e)?"The answer is "+e:sum(e)}
  const m=q.match(new RegExp("^"+num+"(?:\\s*"+op+"\\s*"+num+")+$","i"));if(!m)return null;
  const first=m[0].match(new RegExp("^"+num))[0],terms=[+first],signs=[];
  for(const [,o,n] of m[0].slice(first.length).matchAll(new RegExp("\\s*"+op+"\\s*("+num+")","gi"))){const v=+n,s=o.toLowerCase();
@@ -139,7 +159,7 @@ const STUMPED="Ooh, that's a new one. Tap Teach and give me your best answer.";
 // Looks up factual questions on Wikipedia when Limbo has no reply of his own. Sensitive topics are skipped.
 const SKIP=/\b(suicide|self harm|kill|porn|sex|nude|bomb|weapon|poison|overdose)/;
 async function lookup(raw){const m=norm(raw).match(/^(?:what is|what are|who is|who was|where is|define|tell me about|meaning of) (?:(?:an?|the) )?(.+)$/);
- if(!m||SKIP.test(m[1]))return null;
+ if(!m||SKIP.test(m[1])||/^(?:i|me|my|you|your)\b/.test(m[1]))return null;
  try{// Search first, so lowercase names still find the right page title.
   const s=await(await fetch("https://en.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&origin=*&search="+encodeURIComponent(m[1]),{signal:AbortSignal.timeout(6000)})).json();
   const title=s[1][0];if(!title||SKIP.test(title.toLowerCase()))return null;
@@ -179,20 +199,41 @@ const MONEY={dollar:"USD",dollars:"USD","$":"USD",peso:"PHP",pesos:"PHP","₱":"
 const LANGS={english:"en",japanese:"ja",korean:"ko",chinese:"zh-CN",spanish:"es",french:"fr",german:"de",italian:"it",tagalog:"tl",filipino:"tl",thai:"th",vietnamese:"vi",indonesian:"id",malay:"ms",arabic:"ar",russian:"ru",portuguese:"pt",hindi:"hi"};
 const SKY={0:"clear",1:"mostly clear",2:"partly cloudy",3:"cloudy",45:"foggy",48:"foggy",51:"light drizzle",53:"drizzle",55:"heavy drizzle",61:"light rain",63:"rain",65:"heavy rain",71:"light snow",73:"snow",75:"heavy snow",80:"light showers",81:"showers",82:"heavy showers",95:"thunderstorm",96:"thunderstorm with hail",99:"thunderstorm with hail"};
 async function extras(raw){const msg=norm(raw).replace(/^(limbo|limbot) /,""),text=raw.trim().replace(/[?.!]+$/,"");let m;
- if(/^(what time is it|what is the (time|date)|what (day|date) is (it|today)|what is today)( now| today)?$/.test(msg))
+ if(/^(time|what time is it|what is the (time|date)|what is todays? date|what is today's date|what (day|date|month|year) (is it|is today|is this)|what is today|what day is today|anong araw( na)? ngayon)( now| right now| today| po)?$/.test(msg))
   return"It's "+new Date().toLocaleString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"})+".";
+ const UNIT={km:["len",1000],kilometers:["len",1000],mile:["len",1609.344],miles:["len",1609.344],m:["len",1],meters:["len",1],cm:["len",.01],inch:["len",.0254],inches:["len",.0254],ft:["len",.3048],feet:["len",.3048],kg:["wt",1],kilos:["wt",1],g:["wt",.001],grams:["wt",.001],lb:["wt",.45359237],lbs:["wt",.45359237],pounds:["wt",.45359237],pound:["wt",.45359237],kilometer:["len",1000],meter:["len",1],centimeter:["len",.01],centimeters:["len",.01],foot:["len",.3048],in:["len",.0254],kilo:["wt",1],kilogram:["wt",1],kilograms:["wt",1],gram:["wt",.001],c:["temp"],celsius:["temp"],f:["temp"],fahrenheit:["temp"]};
+ if(m=text.match(/^(?:convert\s+|what is\s+|what[’']?s\s+|how much is\s+)?(-?\d+(?:\.\d+)?)\s*°?\s*([a-z]+)\s+(?:to|in|into)\s+°?\s*([a-z]+)$/i)){
+  const n=+m[1],a=m[2].toLowerCase(),b=m[3].toLowerCase(),x=own(UNIT,a)&&UNIT[a],y=own(UNIT,b)&&UNIT[b];
+  if(x&&y&&x[0]===y[0]){const r=x[0]!=="temp"?n*x[1]/y[1]:a[0]===b[0]?n:a[0]==="c"?n*9/5+32:(n-32)*5/9;return`${n} ${a} = ${+r.toFixed(2)} ${b}`}}
+ if(m=msg.match(/^(?:how many days (?:until|till|before)|days (?:until|till)) (christmas|new year(?:'s)?|valentine'?s(?: day)?|halloween)$/)){
+  const [mon,day]={christmas:[11,25],"new year":[0,1],valentines:[1,14],halloween:[9,31]}[m[1].startsWith("valentine")?"valentines":m[1].startsWith("new year")?"new year":m[1]],now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let d=new Date(now.getFullYear(),mon,day);if(d<today)d=new Date(now.getFullYear()+1,mon,day);
+  const left=Math.round((d-today)/864e5);return left?`${left} day${left===1?"":"s"} to go!`:"It's today!"}
+ const rand=n=>Math.floor(Math.random()*n);
+ if(/^(flip|toss) (a )?coin$/.test(msg))return rand(2)?"Heads!":"Tails!";
+ if(/^roll (a |the )?(dice|die)$/.test(msg))return`You rolled a ${rand(6)+1}.`;
+ if(m=text.match(/^(?:(?:pick|choose|give me) (?:a )?(?:random )?number|random number)\s+(?:between|from)\s+(\d{1,9})\s+(?:and|to)\s+(\d{1,9})$/i)){const lo=Math.min(+m[1],+m[2]),hi=Math.max(+m[1],+m[2]);return`I pick ${lo+rand(hi-lo+1)}.`}
+ if(/^(what (day|date) is tomorrow|what is the (day|date) tomorrow)$/.test(msg)){const d=new Date();d.setDate(d.getDate()+1);return"Tomorrow is "+d.toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+"."}
+ if(/^(what (day|date) was yesterday|what was the (day|date) yesterday)$/.test(msg)){const d=new Date();d.setDate(d.getDate()-1);return"Yesterday was "+d.toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+"."}
+ if(m=text.match(/^(?:choose|pick)(?: between)?\s+(.+?)\s+or\s+(.+)$/i))return`I pick ${m[1+rand(2)]}.`;
  try{
-  if(m=text.match(/\bweather\s+(?:in|at|for)\s+(.+?)(?:\s+(?:today|now))?$/i)){
+  const say=text.match(/^how (?:do|can) (?:you|i) say ["“]?(.+?)["”]? in ([a-z]+)$/i),ask=say?`translate ${say[1]} to ${say[2]}`:text;
+  if(m=text.match(/\bweather\s+(?:in|at|for)\s+(.+?)(?:\s+(?:today|now|tonight|tomorrow))?$/i)||text.match(/^weather\s+(?!in\b|at\b|for\b|is\b|was\b|today\b|tomorrow\b|forecast\b|report\b|like\b)(.+?)(?:\s+(?:today|now|tonight|tomorrow))?$/i)){
+   const later=/\btomorrow$/i.test(text)?"I can only check the weather right now, not tomorrow's.\n\n":"";
    const p=(await get("https://geocoding-api.open-meteo.com/v1/search?count=1&name="+encodeURIComponent(m[1]))).results?.[0];
    if(!p)return`I couldn't find a place called ${m[1]}.`;
    const c=(await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code`)).current;
-   return`${p.name}, ${p.country}: ${c.temperature_2m}°C, ${SKY[c.weather_code]||"mixed weather"}. Humidity ${c.relative_humidity_2m}%, wind ${c.wind_speed_10m} km/h.\n\nSource: Open-Meteo`}
-  if(m=text.match(/^(?:convert\s+|how much is\s+)?([$₱€£¥])?\s*(\d[\d,]*(?:\.\d+)?)\s*([a-z]+)?\s+(?:to|in|into)\s+([a-z]+|[$₱€£¥])$/i)){
+   return`${later}${p.name}, ${p.country}: ${c.temperature_2m}°C, ${SKY[c.weather_code]||"mixed weather"}. Humidity ${c.relative_humidity_2m}%, wind ${c.wind_speed_10m} km/h.\n\nSource: Open-Meteo`}
+  if(m=text.match(/^(?:convert\s+|how much is\s+)?([$₱€£¥])?\s*(\d[\d,]*(?:\.\d+)?)?\s*([a-z]+)?\s+(?:to|in|into)\s+([a-z]+|[$₱€£¥])$/i)){
    const code=w=>{if(!w)return null;const k=w.toLowerCase();return MONEY[k]||(/^(usd|php|eur|gbp|jpy|krw|cny|myr|thb|inr|idr|sgd|hkd|aud|cad|chf|nzd)$/.test(k)?k.toUpperCase():null)};
-   const amount=+m[2].replace(/,/g,""),from=code(m[3]||m[1]),to=code(m[4]);
+   const amount=m[2]?+m[2].replace(/,/g,""):1,from=code(m[3]||m[1]),to=code(m[4]);
    if(from&&to){const rate=from===to?1:(await get(`https://api.frankfurter.dev/v1/latest?base=${from}&symbols=${to}`)).rates[to];
     return`${amount.toLocaleString("en-US")} ${from} = ${(amount*rate).toLocaleString("en-US",{maximumFractionDigits:2})} ${to}\n\nSource: Frankfurter (daily rate)`}}
-  if(m=text.match(/^translate\s+["“]?(.+?)["”]?\s+(?:to|into|in)\s+([a-z]+)$/i)){
+  if(m=text.match(/^(?:what time is it|what is the time|what's the time|time) in (.+?)(?:\s+(?:right now|now|today))?$/i)){
+   const p=(await get("https://geocoding-api.open-meteo.com/v1/search?count=1&name="+encodeURIComponent(m[1]))).results?.[0];
+   if(!p?.timezone)return`I couldn't find a place called ${m[1]}.`;
+   return`In ${p.name}, ${p.country} it's ${new Date().toLocaleString("en-US",{timeZone:p.timezone,weekday:"long",hour:"numeric",minute:"2-digit"})}.`}
+  if(m=ask.match(/^translate\s+["“]?(.+?)["”]?\s+(?:to|into|in)\s+([a-z]+)$/i)){
    const to=LANGS[m[2].toLowerCase()];
    if(!to)return"I can translate from English to: "+Object.keys(LANGS).filter(x=>x!=="english").join(", ")+".";
    const j=await get(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(m[1].slice(0,400))}&langpair=en|${to}`);
@@ -203,7 +244,39 @@ async function extras(raw){const msg=norm(raw).replace(/^(limbo|limbot) /,""),te
    return j.type==="twopart"?`${j.setup}\n\n${j.delivery}`:j.joke}
  }catch(e){if(/joke/.test(msg))return null;return"I couldn't reach that service right now. Try again in a bit."}
  return null}
-async function send(v){v=v.trim();if(!v)return;add(v,true);const c=command(v);let r=c;if(!r){const n=norm(v),safe=!crisis(n)&&!crisis(loose(n))&&!own(taught(),n);r=(safe&&await extras(v))||reply(v)}if(r===STUMPED)r=await lookup(v)||r;add(r);say(r);
+// Small games, plus "another one" after a joke, fact or riddle.
+const RIDDLES=[["What has keys but can't open locks?","piano"],["What gets wetter the more it dries?","towel"],["What has hands but can't clap?","clock"],["What has a neck but no head?","bottle"],["What goes up but never comes down?","age"],["What has many teeth but can't bite?","comb"],["What has one eye but can't see?","needle"],["What can you catch but not throw?","cold"]];
+let riddle=null,secret=0,tries=0,again="",said="";
+function play(raw){const msg=norm(raw).replace(/^(limbo|limbot) /,""),rand=n=>Math.floor(Math.random()*n);
+ const ask=()=>{riddle=RIDDLES[rand(RIDDLES.length)];secret=0;again="riddle";return riddle[0]+"\n\nType your guess, or say give up."};
+ if(/^(say (that|it) again|repeat( that)?|come again|ulitin mo|ano ulit)$/.test(msg))return said||"I haven't said anything yet.";
+ if(/^(anong petsa( na)?( ngayon| today)?( po)?|ano(ng)? petsa na)$/.test(msg))return extras("what is the date today");
+ if(/^(weather|the weather|what is the weather( like)?( today| now)?|how is the weather( today)?|is it (raining|hot|cold|sunny)( today| now| outside)?|will it rain( today| tomorrow)?)$/.test(msg))return"Tell me the place, like: weather in Manila.";
+ if(/^(anong oras na|ano(ng)? oras na( ba| po)?)$/.test(msg))return extras("what time is it");
+ if(/^(magbiro ka|joke naman|mag joke ka)$/.test(msg)){again="joke";return extras("tell me a joke")}
+ const panahon=raw.trim().replace(/[?.!]+$/,"").match(/^(?:ano(?:ng)? (?:ang )?)?(?:panahon|lagay ng panahon) sa (.+)$/i);
+ if(panahon)return extras("weather in "+panahon[1]);
+ if(/^(play a game|play game|let's play|let us play|games)$/.test(msg))return"Pick one: rock paper scissors, guess the number, or riddle.";
+ if(/^(tell me a riddle|give me a riddle|another riddle|riddle)$/.test(msg))return ask();
+ if(/^(another|another one|one more|more|again)$/.test(msg)&&again){
+  if(again==="riddle")return ask();
+  if(again==="joke")return extras("another joke");
+  return reply("fun fact")}
+ if(/^(tell me a joke|joke|another joke)$/.test(msg))again="joke";
+ if(/^(fun fact|tell me a fact|another fact)$/.test(msg)){again="fact";return null}
+ if(/^(play )?(rock paper scissors|jack en poy|bato bato pick)$/.test(msg)){riddle=null;secret=0;return"Your move: rock, paper or scissors?"}
+ const moves=["rock","paper","scissors"],me=moves.indexOf(msg);
+ if(me>-1){riddle=null;const him=rand(3),diff=(me-him+3)%3;return`I picked ${moves[him]}. ${["It's a tie!","You win!","I win!"][diff]}`}
+ if(/^(play )?guess the number$/.test(msg)){secret=1+rand(100);tries=0;riddle=null;return"I'm thinking of a number from 1 to 100. Your guess?"}
+ if(secret){
+  if(/^(give up|i give up|stop|quit)$/.test(msg)){const n=secret;secret=0;return`It was ${n}. Good try!`}
+  if(/^\d{1,3}$/.test(msg)){const n=+msg;tries++;if(n===secret){secret=0;return`You got it in ${tries} ${tries===1?"try":"tries"}!`}return n<secret?"Higher!":"Lower!"}}
+ if(riddle){const word=riddle[1];
+  if((msg===word||!own(base,msg))&&` ${msg} `.includes(` ${word} `)){riddle=null;return"Correct! Nice one."}
+  if(/^(give up|i give up|what is the answer|answer|idk|i do not know)$/.test(msg)){riddle=null;return`The answer is: ${word}.`}
+  if(!own(base,msg)&&(/^(a |an |is it )/.test(msg)||!msg.includes(" ")))return"Not quite. Guess again, or say give up."}
+ return null}
+async function send(v){v=v.trim();if(!v)return;add(v,true);const wait=document.createElement("div");wait.className="m";wait.textContent="…";$("log").append(wait);await ready;let c,r;try{c=command(v);r=c;if(!r){const n=norm(v),safe=!crisis(n)&&!crisis(loose(n))&&!own(taught(),n);r=(safe&&(await play(v)||await extras(v)))||reply(v)}if(r===STUMPED)r=await lookup(v)||r}catch(e){r="Something went wrong on my side. Try saying that another way."}wait.remove();if(!c)said=r;add(r);say(r);
  if(r===STUMPED)$("q").value=v.slice(0,120);
  if(!c&&!r.startsWith("I'm really sorry you're"))rating(v,r)}
 $("logout").onclick=async()=>{try{await supabase.createClient(SUPABASE_URL,SUPABASE_KEY).auth.signOut();sessionStorage.removeItem("limbotName")}catch(e){}location.reload()};
@@ -215,23 +288,25 @@ function voice(){const R=window.SpeechRecognition||window.webkitSpeechRecognitio
  const d=new R();d.lang=navigator.language||"en-US";d.interimResults=true;let on=false,heard="";$("mic").hidden=false;$("mic").setAttribute("aria-label","Speak");
  d.onstart=()=>{on=true;heard="";$("mic").classList.add("on");$("status").textContent="Listening..."};
  d.onresult=e=>{heard=Array.from(e.results,x=>x[0].transcript).join("");$("status").textContent="Hearing: "+heard};
- d.onerror=()=>{heard=""};
- d.onend=()=>{on=false;$("mic").classList.remove("on");$("status").textContent="";if(heard)send(heard.replace(/[.?!]+$/,""))};
+ let fail="";d.onerror=e=>{heard="";fail=e.error==="not-allowed"?"Allow microphone access to use voice.":"I couldn't hear that. Try again."};
+ d.onend=()=>{on=false;$("mic").classList.remove("on");$("status").textContent=fail;fail="";if(heard)send(heard.replace(/[.?!]+$/,""))};
  $("mic").onclick=()=>{if(on)d.stop();else{window.speechSynthesis&&speechSynthesis.cancel();d.start()}}}
 voice();
 for(const [b,p] of [["teachBtn","teach"],["listBtn","list"]])$(b).onclick=()=>{const on=!$(p).classList.contains("on");document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));$(p).classList.toggle("on",on)};
 function draw(){$("rows").replaceChildren(...docs.map(d=>{const r=document.createElement("div");r.className="row";const s=document.createElement("span");s.textContent=d.q+" → "+(d.a.length>200?d.a.slice(0,200)+"…":d.a)+(d.pending?" (waiting for approval)":"");r.append(s);return r}));if(!docs.length)$("rows").textContent="No approved lessons yet."}
 $("tf").onsubmit=async e=>{e.preventDefault();const q=$("q").value.trim(),list=[...new Set($("a").value.split(/^\s*---\s*$/m).map(x=>x.trim()).filter(Boolean))];if(!norm(q)||!list.length)return;
- $("q").value=$("a").value="";
+ if(!boss&&list.some(a=>a.length>5000)){$("note").textContent="Each answer can be up to 5,000 characters.";return}
+ const btn=$("tf").querySelector("button");btn.disabled=true;$("note").textContent="Sending...";
  let ok=false;try{ok=!!db&&!(await db.from("lessons").insert(list.map(a=>({q,a})))).error}catch(err){}
- for(const a of list)docs.push({q,a,pending:true});draw();
+ for(const a of list)docs.push({q,a,pending:true});draw();btn.disabled=false;
+ if(ok)$("q").value=$("a").value="";
  $("note").textContent=ok?"Sent! Everyone gets it once it's approved.":"Couldn't send it. Kept for this visit only."};
 draw();
 async function greet(){let name="",admin=false;try{name=sessionStorage.getItem("limbotName")||""}catch(e){}
  try{const c=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);admin=!!(await c.rpc("is_admin")).data}catch(e){}
  boss=admin;$("adminBar").hidden=!admin;
  add(admin?"Hello Admin! Good to see you, boss.":name?`Hello, ${name}! I'm Limbo. What's up?`:"Hello, User! I'm Limbo. What's up?")}
-fetch("knowledge.json").then(r=>r.json()).then(j=>{base=j;greet()}).catch(()=>add("My lessons didn't load. Refresh the page."));
+const ready=fetch("knowledge.json").then(r=>r.json()).then(j=>{base=tidy(j);greet()}).catch(()=>add("My lessons didn't load. Refresh the page."));
 (async()=>{try{if(!SUPABASE_URL.startsWith("http"))throw 0;db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  for(let from=0;;from+=1000){const {data,error}=await db.from("lessons").select("q,a").eq("approved",true).order("id").range(from,from+999);if(error)throw error;docs.push(...data);if(data.length<1000)break}
  draw();$("note").textContent="Suggestions are reviewed before everyone gets them. No personal info, please. 👍/👎 sends your message and his reply to the owner."}

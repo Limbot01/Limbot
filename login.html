@@ -10,7 +10,7 @@
 <button type="button" id="isAdmin">Are you an admin?</button>
 </form>
 <form class="card" id="f" hidden>
-<input id="name" placeholder="Name" maxlength="30" autocomplete="username" required>
+<input id="name" type="email" placeholder="Admin email" autocomplete="username" required>
 <input id="pw" type="password" placeholder="Password (admin only)" autocomplete="current-password" required>
 <button class="go">Log in</button>
 <p id="msg" role="status">Admin only.</p>
@@ -18,7 +18,7 @@
 <button type="button" id="back">Not an admin?</button>
 </form>
 <form class="card" id="rf" hidden>
-<input id="email" type="email" placeholder="Your Gmail" autocomplete="email" required>
+<input id="email" type="email" placeholder="Admin email" autocomplete="email" required>
 <button class="go">Send reset link</button>
 <p id="rmsg" role="status">Admin only.</p>
 </form></main>
@@ -26,27 +26,26 @@
 <script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-// The name LIMBOT (any capitals) signs in to this Supabase account. The password lives only in Supabase.
+// The name LIMBOT (any capitals) opens the admin form. The email and password are never stored in these files.
 const ADMIN_NAME="limbot";
 function admin(on){$("f").hidden=!on;$("uf").hidden=on;if(!on)$("rf").hidden=true;$(on?"name":"user").focus()}
 $("isAdmin").onclick=()=>admin(true);
 $("back").onclick=()=>admin(false);
 const connect=()=>{try{return supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(err){return null}};
 $("uf").onsubmit=async e=>{e.preventDefault();const name=$("user").value.trim();if(!name)return;
- if(name.toLowerCase()===ADMIN_NAME){$("name").value=name;admin(true);$("pw").focus();return}
+ if(name.toLowerCase()===ADMIN_NAME){admin(true);return}
  const db=connect();if(db)await db.auth.signOut();
  try{sessionStorage.setItem("limbotName",name)}catch(err){}
  try{localStorage.removeItem("limbotTutorial")}catch(err){} // show the privacy countdown after every name log in
  location.href="chat.html"};
 $("f").onsubmit=async e=>{e.preventDefault();
- if($("name").value.trim().toLowerCase()!==ADMIN_NAME){$("msg").textContent="Wrong name or password.";return}
  const db=connect();if(!db){$("msg").textContent="The database isn't connected yet.";return}
- const {error}=await db.auth.signInWithPassword({email:ADMIN_EMAIL,password:$("pw").value});
- if(error){$("msg").textContent="Wrong name or password.";return}
+ const {error}=await db.auth.signInWithPassword({email:$("name").value.trim(),password:$("pw").value});
+ if(error){$("msg").textContent="Wrong email or password.";return}
+ if(!(await db.rpc("is_admin")).data){await db.auth.signOut();$("msg").textContent="Wrong email or password.";return}
  location.href="admin.html"};
 $("forgot").onclick=()=>{$("rf").hidden=false;$("email").focus()};
 $("rf").onsubmit=async e=>{e.preventDefault();
- if($("email").value.trim().toLowerCase()!==ADMIN_EMAIL.toLowerCase()){$("rmsg").textContent="That isn't the admin email. Users don't need a password.";return}
- let error=true;try{({error}=await supabase.createClient(SUPABASE_URL,SUPABASE_KEY).auth.resetPasswordForEmail(ADMIN_EMAIL,{redirectTo:new URL("reset.html",location.href).href}))}catch(err){}
- $("rmsg").textContent=error?"Couldn't send the link. Try again later.":"Hello Admin! Check your Gmail and open the link to reset your password."};
+ let error=true;try{({error}=await connect().auth.resetPasswordForEmail($("email").value.trim(),{redirectTo:new URL("reset.html",location.href).href}))}catch(err){}
+ $("rmsg").textContent=error?"Couldn't send the link. Try again later.":"If that's the admin email, a reset link is on its way."};
 </script></body></html>

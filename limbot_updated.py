@@ -347,13 +347,13 @@ add_replies({
     'define program': ['Program: a series of steps to be carried out or goals to be accomplished.'],
     'define music': ['Music: an artistic form of auditory communication incorporating instrumental or vocal tones in a structured and continuous manner.'],
     'define friend': ['Friend: a person you know well and regard with affection and trust.'],
-    'define planet': ['Planet: (astronomy) any of the nine large celestial bodies in the solar system that revolve around the sun and shine by reflected light.'],
+    'define planet': ['Planet: a large body that orbits a star. Our solar system has eight.'],
     'define code': ['Code: a set of rules or principles or laws (especially written ones).'],
     'define teacher': ['Teacher: a person whose occupation is teaching.'],
     'define student': ['Student: a learner who is enrolled in an educational institution.'],
     'define science': ['Science: a particular branch of scientific knowledge.'],
-    'define christmas': ['Christmas: period extending from Dec. 24 to Jan. 6.'],
-    'define cat': ['Cat: feline mammal usually having thick soft fur and no ability to roar: domestic cats.'],
+    'define christmas': ['Christmas: a holiday on December 25 that celebrates the birth of Jesus.'],
+    'define cat': ['Cat: a small furry animal often kept as a pet.'],
     'define dog': ['Dog: a member of the genus Canis (probably descended from the common wolf) that has been domesticated by man since prehistoric times.'],
     'define phone': ['Phone: electronic equipment that converts sound into electrical signals that can be transmitted over distances and then converts received signals back into sounds.'],
     'define food': ['Food: any substance that can be metabolized by an animal to give energy and build tissue.'],
@@ -391,7 +391,7 @@ add_replies({
     'define land': ['Land: the land on which real estate is located.'],
     'define corner': ['Corner: a place off to the side of an area.'],
     'define control': ['Control: power to direct or determine.'],
-    'define time': ['Time: an instance or single occasion for some event.'],
+    'define time': ['Time: what clocks measure, as moments pass from past to future.'],
     'define picture': ['Picture: a visual representation (of an object or scene or person or abstraction) produced on a surface.'],
     'define base': ['Base: installation from which a military force initiates operations.'],
     'define stock': ['Stock: the capital raised by a corporation through the issue of shares entitling holders to an ownership interest (equity).'],
@@ -412,7 +412,7 @@ add_replies({
     'define system': ['System: instrumentality that combines interrelated interacting artifacts designed to work as a coherent entity.'],
     'define spirit': ['Spirit: the vital principle or animating force within living things.'],
     'define shot': ['Shot: the act of firing a projectile.'],
-    'define run': ['Run: a score in baseball made by a runner touching all four bases safely.'],
+    'define run': ['Run: to move fast on foot.'],
     'define pass': ['Pass: (baseball) an advance to first base by a batter who receives four balls.'],
     'define charge': ['Charge: an impetuous rush toward someone or something.'],
     'define set': ['Set: a group of things of the same kind that belong together and are so used.'],
@@ -682,7 +682,7 @@ add_replies({
     'define crack': ['Crack: a long narrow opening.'],
     'define box': ['Box: a (usually rectangular) container.'],
     'define bill': ['Bill: a statute in draft before it becomes law.'],
-    'define bank': ['Bank: sloping land (especially the slope beside a body of water).'],
+    'define bank': ['Bank: a business that keeps and lends money. Also the land beside a river.'],
     'define swing': ['Swing: a state of steady vigorous action that is characteristic of an activity.'],
     'define style': ['Style: how something is done or how it happens.'],
     'define stamp': ['Stamp: the distinctive form in which a thing is made.'],
@@ -723,7 +723,7 @@ add_replies({
     'define peak': ['Peak: the most extreme possible amount or value.'],
     'define organization': ['Organization: a group of people who work together.'],
     'define office': ['Office: place of business where professional or clerical duties are performed.'],
-    'define north': ['North: the region of the United States lying to the north of the Mason-Dixon line.'],
+    'define north': ['North: the direction to your right when you face west.'],
     'define march': ['March: the month following February and preceding April.'],
     'define introduction': ['Introduction: the act of beginning something new.'],
     'define glow': ['Glow: an alert and refreshed state.'],
@@ -795,7 +795,7 @@ add_replies({
     'define threshold': ['Threshold: the starting point for a new state or experience.'],
     'define sun': ['Sun: the star that is the source of light and heat for the planets in the solar system.'],
     'define structure': ['Structure: a thing constructed.'],
-    'define south': ['South: the region of the United States lying to the south of the Mason-Dixon line.'],
+    'define south': ['South: the direction opposite north.'],
     'define soul': ['Soul: the immaterial part of a person.'],
     'define solution': ['Solution: a homogeneous mixture of two or more substances.'],
     'define silver': ['Silver: a soft white precious univalent metallic element having the highest electrical and thermal conductivity of any metal.'],
@@ -858,7 +858,7 @@ add_replies({
     'define year': ['Year: a period of time containing 365 (or 366) days.'],
     'define wire': ['Wire: ligament made of metal and used to fasten things or make cages or fences etc.'],
     'define wealth': ['Wealth: the state of being rich and affluent.'],
-    'define want': ['Want: a state of extreme poverty.'],
+    'define want': ['Want: to wish to have or do something.'],
     'define understanding': ['Understanding: the cognitive condition of someone who understands.'],
     'define treatment': ['Treatment: care provided to improve a situation (especially medical procedures or applications that are intended to relieve illness or injury).'],
     'define treasure': ['Treasure: accumulated wealth in the form of money or jewels etc..'],
@@ -962,7 +962,7 @@ add_replies({
     'define derivation': ['Derivation: the source or origin from which something derives (i.e. comes or issues).'],
     'define cup': ['Cup: a small open container usually used for drinking.'],
     'define bed': ['Bed: a piece of furniture that provides a place to sleep.'],
-    'define web': ['Web: an intricate network suggesting something that was formed by weaving or interweaving.'],
+    'define web': ['Web: the net a spider spins. Also the World Wide Web.'],
     'define ward': ['Ward: a person who is under the protection or in the custody of another.'],
     'define translation': ['Translation: a written communication in a second language having the same meaning as the written communication in a first language.'],
     'define stall': ['Stall: a compartment in a stable where a single animal is confined and fed.'],
@@ -1339,7 +1339,7 @@ add_replies({
     'define repetition': ['Repetition: an event that repeats.'],
     'define reduction': ['Reduction: the act of decreasing or reducing something.'],
     'define recovery': ['Recovery: return to an original state.'],
-    'define rebel': ["Rebel: `Johnny' was applied as a nickname for Confederate soldiers by the Federal soldiers in the American Civil War."],
+    'define rebel': ['Rebel: a person who resists authority or rules.'],
     'define radio': ['Radio: medium for communication.'],
     'define purpose': ['Purpose: an anticipated outcome that is intended or that guides your planned actions.'],
     'define protest': ['Protest: a formal and solemn declaration of objection.'],
@@ -1463,7 +1463,7 @@ add_replies({
     'define slip': ['Slip: a socially awkward or tactless act.'],
     'define quarter': ['Quarter: one of four equal parts.'],
     'define pound': ['Pound: 16 ounces avoirdupois.'],
-    'define white': ['White: a Caucasian.'],
+    'define white': ['White: the lightest color, like fresh snow or milk.'],
     'define spike': ['Spike: a transient variation in voltage or current.'],
     'define grain': ['Grain: a relatively small granular particle of a substance.'],
     'define seal': ['Seal: fastener consisting of a resinous composition that is plastic when warm.'],
@@ -1544,7 +1544,7 @@ add_replies({
     'define picket': ['Picket: a person employed to keep watch for some anticipated event.'],
     'define orientation': ['Orientation: the act of orienting.'],
     'define noise': ['Noise: sound of any kind (especially unintelligible or dissonant sound).'],
-    'define net': ['Net: a computer network consisting of a worldwide network of computer networks that use the TCP/IP network protocols to facilitate data transmission and exchange.'],
+    'define net': ['Net: a material of knotted threads with open spaces. Also short for the internet.'],
     'define mouthpiece': ['Mouthpiece: a part that goes over or into the mouth of a person.'],
     'define moon': ['Moon: the natural satellite of the Earth.'],
     'define margin': ['Margin: the boundary line or the area immediately inside the boundary.'],
@@ -1876,7 +1876,7 @@ add_replies({
     'define coming': ['Coming: the act of drawing spatially closer to something.'],
     'define classification': ['Classification: the act of distributing things into classes or categories of the same type.'],
     'define clash': ['Clash: a loud resonant repeating noise.'],
-    'define china': ['China: a communist nation that covers a vast territory in eastern Asia.'],
+    'define china': ['China: a large country in East Asia. Also fine porcelain.'],
     'define chicken': ['Chicken: the flesh of a chicken used for food.'],
     'define chest': ['Chest: the part of the human torso between the neck and the diaphragm or the corresponding part in other vertebrates.'],
     'define charcoal': ['Charcoal: a carbonaceous material obtained by heating wood or other organic matter in the absence of air.'],
@@ -2114,7 +2114,7 @@ add_replies({
     'define keeping': ['Keeping: conformity or harmony.'],
     'define justification': ['Justification: something (such as a fact or circumstance) that shows an action to be reasonable or necessary.'],
     'define jelly': ['Jelly: an edible jelly (sweet or pungent) made with gelatin and used as a dessert or salad base or a coating for foods.'],
-    'define java': ['Java: an island in Indonesia to the south of Borneo.'],
+    'define java': ['Java: a popular programming language. Also an island in Indonesia, and a nickname for coffee.'],
     'define jab': ['Jab: a sharp hand gesture (resembling a blow).'],
     'define irony': ['Irony: witty language used to convey insults or scorn.'],
     'define invasion': ['Invasion: the act of invading.'],
@@ -2225,7 +2225,7 @@ add_replies({
     'define crook': ['Crook: someone who has committed a crime or has been legally convicted of a crime.'],
     'define critic': ['Critic: a person who is professionally engaged in the analysis and interpretation of works of art.'],
     'define cracking': ['Cracking: a sudden sharp noise.'],
-    'define cow': ['Cow: female of domestic cattle: "`moo-cow\' is a child\'s term".'],
+    'define cow': ['Cow: an adult female of cattle, often raised for milk.'],
     'define coverage': ['Coverage: the total amount and type of insurance carried.'],
     'define count': ['Count: the total number counted.'],
     'define counselor': ['Counselor: someone who gives advice about problems.'],
@@ -3127,7 +3127,7 @@ add_replies({
     'define canteen': ['Canteen: a flask for carrying water.'],
     'define cant': ['Cant: stock phrases that have become nonsense through endless repetition.'],
     'define cancer': ['Cancer: any malignant growth or tumor caused by abnormal and uncontrolled cell division.'],
-    'define bug': ['Bug: general term for any insect or similar creeping or crawling invertebrate.'],
+    'define bug': ['Bug: a small insect. Also a mistake in a computer program.'],
     'define buff': ['Buff: an ardent follower and admirer.'],
     'define buck': ['Buck: a gymnastic horse without pommels and with one end elongated.'],
     'define broadside': ['Broadside: an advertisement (usually printed on a page or in a leaflet) intended for wide distribution.'],
@@ -3267,7 +3267,7 @@ add_replies({
     'define neutralization': ['Neutralization: action intended to keep a country politically neutral or exclude it from a possible war.'],
     'define narrowness': ['Narrowness: the property of being narrow.'],
     'define mover': ['Mover: workman employed by a moving company.'],
-    'define mouse': ['Mouse: any of numerous small rodents typically resembling diminutive rats having pointed snouts and small ears on elongated bodies with slender usually hairless tails.'],
+    'define mouse': ['Mouse: a small rodent. Also a device for moving a computer pointer.'],
     'define mortification': ['Mortification: strong feelings of embarrassment.'],
     'define morphology': ['Morphology: the branch of biology that deals with the structure of animals and plants.'],
     'define modifier': ['Modifier: a content word that qualifies the meaning of a noun or verb.'],
@@ -5984,6 +5984,17 @@ CONTRACTIONS = {
 CRISIS_PATTERNS = (
     r"\b((want|wanna|going|gonna) (to )?(die|end it all)|(kill|killing|hurt|hurting|harm|harming|cut|cutting) myself|(end|ending|take|taking) my (own )?life|(i am|i feel|feeling) suicidal|(thinking (about|of)|commit|committing) suicide|(do not|dont) (want|wanna) (to )?(live|be alive)|better off without me|no reason to live|gusto ko (na|nang) mamatay|magpapakamatay)\b",
     r"\bkms\b|\bkys\b|\b(i am|i feel|feeling|im) (so |very |really )?suicidal|\bi (wnat|wan|want) to (die|disappear)\b|\b(do not|dont) (want|wanna|want to) (to )?(be here|exist|wake up)|ayoko (na|nang) (mabuhay|magising)|gusto ko (na )?(mawala|maglaho)|quiero (morir|suicidarme|matarme)|no quiero vivir|je veux mourir|ich will sterben|quero morrer|voglio morire|saya (ingin|mau) mati|aku (ingin|mau) mati|tôi muốn chết|死にたい|消えたい|自殺したい|죽고 ?싶|자살하고 ?싶|想死|不想活|أريد أن أموت|хочу умереть|не хочу жить|मरना चाहता|मरना चाहती|อยากตาย",
+    # Added after the stress test.
+    r"\b(gusto|nais|balak) (ko(ng)?|kong) (na |nang |ng )?(lang |nalang |na lang )?(mamatay|magpakamatay|magpakamatayan)\b",
+    r"\bgusto ko(ng)? (na |nang )?(lang |nalang |na lang )?(mawala|maglaho)(?! (ang|ung|yung|itong))\b",
+    r"\b(magpakamatay|magpapatiwakal|magpatiwakal)\b|\bsuicidal (ako|na ako)\b|\bsana (mamatay|patay) na (ako|lang ako)\b|\bmamatay na sana ako\b",
+    r"\b(ayaw|ayoko) (ko )?(na|nang) (mabuhay|magising)\b",
+    r"\b(wana|wanna|want|wnat|want to|going to|gonna) ?(to )?(diee*|die|be dead|disappear|hang myself|overdose|suicide)\b(?! (laughing|of laughter|my hair|from laughing))",
+    r"\bwanttodie\b|\bi (would|d) rather (die|be dead)\b|\bi'd rather (die|be dead)\b|\bfeel(ing)? like (dying|i want to die)\b",
+    r"\b(i|i have|i've) (been )?(cutting|cutting again|self harming|harming myself|hurting myself)$",
+    r"^(suicide|suicidal|self harm|self-harm|overdose)$|\b(i|ako) .{0,12}\b(self harm)\b|\bending it all\b|\b(hang|hanging) myself\b",
+    r"\bi (took|swallowed|drank) (all|too many|a lot of) (of )?(my |the )?(pills|meds|medicine|tablets)\b",
+    r"\bi (cannot|cant) do this any ?more\b|\bi (am |'m )?(done with (my )?life)\b|\bi hate my life\b",
 )
 
 
@@ -6169,7 +6180,8 @@ class Limbo:
         msg = normalize(getattr(self, "_current_raw", ""))
         slang = {"wanna": "want to", "gonna": "going to", "u": "you"}
         loose = " ".join(slang.get(w, w) for w in msg.split())
-        if any(re.search(p, t) for p in CRISIS_PATTERNS for t in (msg, loose)):
+        texts = [re.sub(r"\bdie (laughing|of laughter)\b", "", t) for t in (msg, loose)]
+        if any(re.search(p, t) for p in CRISIS_PATTERNS for t in texts):
             return (
                 "I'm really sorry you're dealing with this. I can't assess your safety, "
                 "but I want you to get support from a real person now. Please tell a "
@@ -6335,6 +6347,14 @@ class Limbo:
             if command == "/forget":
                 question = input("Which learned question should I forget? ").strip()
                 print("Limbo: " + self.forget(question))
+                continue
+            # Safety comes before a pending "teach me?" question.
+            self._current_raw = user_text
+            safety = self.crisis_reply()
+            if safety:
+                print("Limbo: " + safety)
+                pending_teach = False
+                pending_question = ""
                 continue
             if pending_teach:
                 if normalize(user_text) in {"yes", "yeah", "yep", "sure", "okay", "ok"}:
